@@ -1,0 +1,2 @@
+# Optional: TabPFN comparison model (T7, real layer only). Large download (model weights).
+tabpfn>=2.0

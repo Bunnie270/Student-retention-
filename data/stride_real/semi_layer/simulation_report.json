@@ -1,0 +1,102 @@
+{
+  "students": 4424,
+  "seed": 7,
+  "discipline_bias_male": 1.0,
+  "rows": {
+    "outcomes_timed": 4424,
+    "enrolments": 101231,
+    "terms": 13344,
+    "fees": 13344,
+    "payments": 13461,
+    "discipline": 716,
+    "admin": 3374,
+    "true_conduct": 4424
+  },
+  "exit_sem_by_status": {
+    "censored": {
+      "6": 794
+    },
+    "dropout": {
+      "1": 220,
+      "2": 430,
+      "3": 429,
+      "4": 176,
+      "5": 113,
+      "6": 53
+    },
+    "graduated": {
+      "6": 2209
+    }
+  },
+  "exit_reason": {
+    "graduation": 2209,
+    "censored": 794,
+    "dropout": 650,
+    "dropout_academic": 576,
+    "dropout_admin": 195
+  },
+  "forced": 350,
+  "forced_by_status": {
+    "censored": 95,
+    "dropout": 178,
+    "graduated": 77
+  },
+  "checks": {
+    "graduates_have_no_open_units": true,
+    "censored_have_open_units": true,
+    "admin_dropouts_end_unpaid": true,
+    "everyone_else_ends_paid": true,
+    "no_rows_after_exit": true,
+    "sanction_rate_per_incident": {
+      "male": 0.4953,
+      "female": 0.5075
+    }
+  },
+  "parameters": {
+    "exit_weights_sem3_6": [
+      0.4,
+      0.27,
+      0.2,
+      0.13
+    ],
+    "exit_weakness_tilt": 1.0,
+    "p_admin_if_fee_flag": 0.6,
+    "p_admin_otherwise": 0.05,
+    "mark_sd": 2.2,
+    "term_sd": 0.8,
+    "p_resit": 0.5,
+    "resit_gain_max": 3.0,
+    "grad_min_ability": 11.5,
+    "grad_forced_ability": 12.5,
+    "default_ability": {
+      "graduated": 12.5,
+      "censored": 10.5,
+      "dropout": 9.5
+    },
+    "decline_last_term": 3.5,
+    "decline_second_last": 1.5,
+    "p_absent": {
+      "base": 0.04,
+      "censored": 0.08,
+      "acad_last": 0.35,
+      "acad_second_last": 0.15,
+      "admin_last": 0.12
+    },
+    "retakes_per_term": 2,
+    "units_min": 5,
+    "units_max": 8,
+    "fee_amount": 500.0,
+    "p_scholarship_late": 0.15,
+    "p_late_registration": {
+      "base": 0.05,
+      "fee_flag": 0.25,
+      "acad_last": 0.2,
+      "admin_last": 0.4
+    },
+    "conduct_log_mean": -2.6,
+    "conduct_log_sd": 0.8,
+    "conduct_dropout_multiplier": 2.0,
+    "p_major": 0.2,
+    "p_record": 0.5
+  }
+}

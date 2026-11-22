@@ -1,0 +1,288 @@
+# NOTES
+
+One entry per finished task: what was done, key numbers, open issues.
+
+## T1. Environment (2026-11-21)
+
+**Done**
+- Python 3.11.9 venv in `.venv/` (created with `py -3.11 -m venv .venv`).
+- `requirements.txt` (core packages, CPU torch), `requirements-optional.txt` (tabpfn, not installed),
+  `requirements.lock.txt` (exact versions from `pip freeze`).
+- Package skeleton `src/stride/{data,features,models,eval,fairness,explain,app}`, installed editable;
+  `configs/`, `tests/`, `results/`.
+- `Makefile` with `install` / `test`; `make.ps1` gives the same targets on Windows (no `make` installed).
+- Data moved to `data/stride_real/` (`real_layer/` + `expand_real.py`).
+
+**Key numbers**
+- `pytest`: 22 passed (Python version, 14 package imports, 6 real-layer files, verification.json).
+- Versions: numpy 1.26.4, pandas 2.2.3, scikit-learn 1.5.2, torch 2.15.0+cpu, interpret 0.7.3,
+  catboost 1.2.10, scikit-survival 0.23.1, fairlearn 0.14.0, shap 0.49.1, optuna 5.1.0,
+  mlflow 3.18.0, streamlit 1.67.0. `pip check`: no broken requirements.
+- Raw row counts match `verification.json`: 4,424 students, 55,312 enrolment rows; 8,848 term rows.
+
+**Open issues**
+- No semi-synthetic layer (decision: proceed without it). Only semesters 1-2 exist; no dated fees,
+  payments, discipline or admin events, no `outcomes_timed.csv`, no `simulation_report.json`.
+  Affected: T2 (row-count check against simulation_report), T3 (dropout_admin competing event,
+  exit semester), T5/T6 non-academic features and tokens, T17, hard rule 3. To be scoped per task.
+- `outcomes.csv` has only `student_id, outcome, status` (no exit semester): T3 needs a decision on exit timing.
+- TabPFN not installed (optional; needed only for T7).
+- No data zip in the repo, so "unzip the data" was replaced by moving the provided folder.
+
+## T2. Data loaders, first version (2026-11-21) - SUPERSEDED, see "T2 and T3 on both layers"
+
+**Done**
+- `src/stride/data/loaders.py`: `load_dataset()` returns a frozen `Dataset` with typed, snake_case
+  tables `students`, `enrolments`, `terms`, `outcomes`, `audit`, plus the parsed `verification.json`.
+- No semi layer: `fees`, `payments`, `discipline`, `admin` are empty typed tables
+  (`has_semi_layer` is False), so later code can treat "no dated events" uniformly.
+- `validate_dataset()` runs on load: unique student ids, same id set in students/outcomes/audit,
+  no unknown ids or duplicate keys in enrolments/terms, semesters in {1, 2}, row counts equal to
+  `verification.json`.
+- Constants for later tasks: `PASS_MARK`, calendar days, `REAL_FEE_FLAGS`, `AUDIT_COLUMNS`.
+- Tests: `tests/test_loaders.py` (12 tests); full suite 34 passed.
+
+**Key numbers**
+- Rows: students 4,424; enrolments 55,312; terms 8,848; outcomes 4,424; audit 4,424
+  (students and enrolments match `verification.json`; `simulation_report.json` does not exist).
+- Outcomes: graduated 2,209; dropout 1,421; censored (still enrolled) 794.
+- 947 enrolment rows are "absent for all assessments" (marks NaN, passed = 0); marks are NaN only there.
+- Terms reconcile with enrolments for every student-semester: passed, absent, and
+  enrolled = passed + failed + absent.
+- 180 students have `curricular_missing = 1`: zero units in both semesters, so no marks at all
+  (77 dropout, 75 graduated, 28 censored).
+
+**Open issues**
+- `outcomes` has no exit semester: T3 must decide when each exit happens.
+- `units_credited` is > 0 in 1,107 terms and is not part of enrolled = passed + failed + absent;
+  how to count credited units in "credits earned" is a T5 decision.
+
+## T3. Checkpoint index, binary version (2026-11-21) - SUPERSEDED, see "T2 and T3 on both layers"
+
+**Decision (user, 2026-11-21)**
+- Binary label: `y_dropout = 1` for dropout, `0` for "retained" (graduated + still enrolled).
+- `outcomes` has no exit semester, so exit timing is unknown. Every student is in the risk set at
+  all six checkpoints and the label is the EVENTUAL outcome. This replaces the T3 spec in CLAUDE.md
+  (exit by end of this semester, exit within 2 semesters, competing events, censoring).
+
+**Done**
+- `src/stride/data/checkpoints.py`: `build_checkpoint_index()`, `student_labels()`, `make_splits()`,
+  `risk_set_table()`; `python -m stride.data.checkpoints` writes the result files.
+- `configs/data.yaml`: seed 7, holdout 20%, 5 folds, positive status = dropout.
+- Results: `results/checkpoint_index.csv`, `results/splits.csv`, `results/checkpoint_risk_sets.csv`.
+- Tests: `tests/test_checkpoints.py` (7 tests); full suite 41 passed.
+
+**Key numbers**
+- Index: 26,544 rows = 4,424 students x 6 checkpoints (sem 1-2 x seq1 day 45, seq2 day 90, exam day 120).
+- Risk set at every checkpoint: 4,424 at risk, 1,421 dropout, 3,003 retained (rate 0.3212).
+- Splits by student, stratified on the label: holdout 885 students (284 dropout, 0.3209);
+  folds 0-4 have 707-708 students each, dropout rate 0.3206-0.3220.
+- Headline checkpoint (hard rule 3): semester 1, exam (`MAIN_CHECKPOINT`).
+
+**Open issues**
+- Not a true discrete-time hazard: the label is constant across a student's checkpoints, so the
+  risk set never shrinks. Affects T9 (competing-risks likelihood), T12 (C-index, integrated Brier
+  score) and T14 (detection delay still works as "first checkpoint flagged").
+- Students who had already left during semester 1-2 are still in later risk sets; their
+  semester-2 inactivity (zero units / all absent) will be a strong, partly outcome-encoding signal.
+  To be checked in T5 and reported at the semester-1 checkpoints as the cleaner result.
+- No `forced` column in the real layer, so the hard-rule-5 sensitivity run has nothing to exclude.
+- CLAUDE.md still describes the original T3 labels and the semi layer; not edited.
+
+## Semi-synthetic layer generator (2026-11-21, not a numbered task)
+
+**Decision (user, 2026-11-21)**
+- The binary label of the first T3 is dropped; T3 goes back to the CLAUDE.md spec (exit semester,
+  competing events). The original `stride_dataset_full.zip` / semi-layer script is not available,
+  so a new generator was written. Its design choices are ours, not the original author's.
+- Semesters 1-2 stay purely real: no simulated fees, discipline or admin events there, and a
+  single `dropout` cause (the undated fee flags are not used to define the label).
+
+**Done**
+- `data/stride_real/simulate_semi.py` -> `data/stride_real/semi_layer/`
+  (`outcomes_timed`, `enrolments`, `terms`, `fees`, `payments`, `discipline`, `admin`,
+  `true_conduct`, `simulation_report.json`). Command, from `data/stride_real/`:
+  `python simulate_semi.py --real real_layer --out semi_layer --seed 7`
+- The layer uses the real outcome by construction: method demonstration only (hard rule 3).
+- All parameters are in the `P` dict and echoed into `simulation_report.json`.
+
+**Key numbers (seed 7, bias 1.0)**
+- Rows: enrolments 101,231; terms 13,344; fees 13,344; payments 13,461; discipline 716; admin 3,374.
+- Dropout exit semester: 220 / 430 / 429 / 176 / 113 / 53 for semesters 1-6
+  (650 in the real layer, 771 in the semi layer). Graduated 2,209 and censored 794 at semester 6.
+- Exit reason: dropout (sem 1-2) 650; dropout_academic 576; dropout_admin 195.
+- forced = 1: 350 students (graduated 77, censored 95, dropout 178); includes all 180 with no
+  curricular data.
+- Checks, all true: graduates have no open units; censored have open units; admin dropouts end
+  with an unpaid balance and nobody else does; no rows after exit.
+- Same seed reproduces every file byte for byte. `--discipline-bias-male 1.5` changes only
+  `discipline.csv` and `true_conduct.csv`: sanctions per true incident 0.79 male vs 0.51 female
+  (control: 0.50 vs 0.51).
+
+**Open issues**
+- Exit-semester 1-2 timing is inferred from semester-2 inactivity, an assumption, not data.
+- Unpaid balance identifies `dropout_admin` exactly, so semi-layer accuracy for that cause will be
+  near perfect by construction.
+- The loaders (T2) still expose empty fee/discipline/admin tables, and T3 is still the binary
+  version: both to be redone on top of this layer.
+
+## T2 and T3 on both layers (2026-11-21) - current version
+
+**T2 loaders: done**
+- `load_dataset()` now reads `real_layer/` and `semi_layer/`. `enrolments` and `terms` cover
+  semesters 1-6 with a `layer` column; `outcomes` is `outcomes_timed`; `fees`, `payments`,
+  `discipline`, `admin` hold the semi-layer events; `true_conduct` is audit-only.
+- Validation on load: ids and keys, layer matches semester, no rows or events after `exit_sem`,
+  events only in semesters 3-6, real counts equal `verification.json`, semi counts equal
+  `simulation_report.json` (the T2 "done when" is now met in full).
+- Rows: students 4,424; enrolments 156,543 (55,312 real + 101,231 semi); terms 22,192
+  (8,848 + 13,344); fees 13,344; payments 13,461; discipline 716; admin 3,374.
+
+**T3 checkpoint index: done**
+- `src/stride/data/checkpoints.py`. Risk set of semester k = students with `exit_sem >= k`;
+  three checkpoints per semester (days 45, 90, 120); 18 checkpoints in total.
+- Main label `event` at the end of this semester: none / dropout (real layer, single cause) /
+  dropout_academic / dropout_admin / graduation, with `event_code` and binary `y_dropout`.
+- Secondary label `event_h`, `y_dropout_h`: exit by the end of semester k + 2
+  (`configs/data.yaml: horizon_semesters`). `observed_h = 0` and `y_dropout_h` is NaN for
+  still-enrolled students whose window runs past semester 6 (794 at semester 5 and at semester 6).
+- Splits by student: 20% holdout, 5 folds, stratified on status and dropout exit semester, seed 7.
+- Results: `results/checkpoint_index.csv` (65,916 rows), `results/splits.csv`,
+  `results/checkpoint_risk_sets.csv`. Tests: full suite 51 passed.
+
+**Risk set per semester (identical at the three checkpoints)**
+
+| layer | sem | at risk | dropout | academic | admin | graduation | dropout rate | dropout within k+2 |
+|---|---|---|---|---|---|---|---|---|
+| real | 1 | 4,424 | 220 | - | - | 0 | 0.0497 | 1,079 |
+| real | 2 | 4,204 | 430 | - | - | 0 | 0.1023 | 1,035 |
+| semi | 3 | 3,774 | 429 | 318 | 111 | 0 | 0.1137 | 718 |
+| semi | 4 | 3,345 | 176 | 132 | 44 | 0 | 0.0526 | 342 |
+| semi | 5 | 3,169 | 113 | 89 | 24 | 0 | 0.0357 | 166 |
+| semi | 6 | 3,056 | 53 | 37 | 16 | 2,209 | 0.0173 | 53 |
+
+- Splits: holdout 885 students (284 dropout); folds 707-708 students, dropout rate 0.3206-0.3220.
+- Headline checkpoint (hard rule 3): semester 1, exam; 220 events in 4,424 (5.0%).
+
+**Open issues**
+- Real-layer exit timing is inferred: exit after semester 1 = no evaluations and no passes in
+  semester 2; exit after semester 2 = assessed in semester 2 but nothing passed. So the
+  semester-2 label is partly a function of semester-2 marks (visible at the semester-2 exam
+  checkpoint); the semester-1 label depends only on semester-2 data, which no semester-1
+  checkpoint can see. Semester-2 results need this caveat.
+- The secondary label at semesters 1-2 reaches into the semi layer (exits in semesters 3-4), so
+  it mixes real features with a partly simulated label.
+- Only 5% events at the headline checkpoint: expect wide confidence intervals.
+
+## T4. Leakage tests (2026-11-21)
+
+**Done**
+- `src/stride/features/visibility.py`: `visible_data(ds, sem, day)` is the only sanctioned way
+  for feature code to read data. On day d of semester k it exposes earlier semesters in full;
+  current-semester units with seq1 / seq2 / exam only once their day <= d; never the current
+  `final_mark`, `passed`, `exam_sittings`, `absent_all` or term aggregates (results day 135);
+  payments, sanctions and admin events dated <= d; the fee schedule up to semester k; static
+  attributes without `curricular_missing`. Outcomes, audit and true conduct are not in the view.
+- `src/stride/features/leakage.py`: `check_no_leakage(build, ds, index)`. For each of the 18
+  checkpoints it replaces everything invisible with garbage (`corrupt_future`: later marks,
+  later semesters removed for half the students, later events, permuted outcomes / audit /
+  conduct), recomputes the features and raises `LeakageError` naming the columns and checkpoints
+  that changed. `check_feature_names` rejects audit, outcome and label column names.
+- Feature-builder contract for T5: `build(ds, keys) -> DataFrame`, where `keys` has only
+  student_id, sem_in_programme, checkpoint, day (labels are never passed in).
+- `tests/test_leakage.py` (52 tests); full suite 103 passed.
+
+**Key numbers**
+- A clean example builder (10 features through `visible_data`) passes at all 18 checkpoints.
+- 11 deliberately leaky features are each caught: current final mark (18 checkpoints), passed
+  count (18), exam mark before the exam (12: every seq1 and seq2, never the exam checkpoint),
+  current term aggregate (18), undated semester payments (10), current-semester warning (12),
+  count of semesters on file (15), exit semester (18), audit attribute under another name (18),
+  `curricular_missing` (18), and an audit column caught by name.
+- The checker runs on a 300-student sample (seed 0), about 5 s per builder.
+
+**Open issues**
+- The checker proves features do not change when hidden data changes; it cannot detect leakage
+  already inside the visible data (the semester-2 exit rule, the undated real fee flags, the
+  outcome-driven semi layer). Those stay as documented caveats.
+- `curricular_missing` is treated as hidden (it is derived from semesters 1-2). "No units this
+  semester" is still available to features through the visible enrolments.
+- T5 must call `check_no_leakage` on the real feature builder (the T5 "done when").
+
+## T5. Feature families (2026-11-23)
+
+**Done**
+- `src/stride/features/build.py`: `build_features(ds, keys)` computes every family per checkpoint,
+  reading only through `visible_data`. `FEATURES` is the feature dictionary;
+  `feature_columns(exclude_families=..., fee_flags=...)` switches families and the real fee flags.
+- `configs/features.yaml`: failed-term pass rate 0.5, setback drop 1.5 marks, own-sd floor 1.0.
+- Results: `results/features.csv` (65,916 rows x 60 features), `results/feature_dictionary.csv`
+  (name, family, kind, availability rule, description, layers, missing share per layer).
+  Command: `python -m stride.features.build`.
+- `tests/test_features.py` (14 tests) includes `check_no_leakage` on the real builder (passes at all
+  18 checkpoints) and hand computations of CGPA, credits, so-far average, consecutive failed
+  terms, fee balance, sanction and warning counts. Full suite 117 passed.
+- Re-run on 2026-11-23 reproduced `features.csv` byte for byte.
+
+**Key numbers**
+- Features per family: checkpoint 2, static 15, cumulative 6, current term 11, momentum 4,
+  pass-mark persistence 4, own-baseline deviation 2, recovery history 3, non-academic 11,
+  real fee flags 2.
+- Definitions: so-far mark = weighted mean of the assessments already sat (0.15 / 0.15 / 0.70,
+  renormalised); one unit = one credit; failed term = fewer than half of its units passed;
+  progress ratio = distinct units passed / distinct units attempted.
+- Missing by design: non-academic features are NaN in semesters 1-2 (no dated events);
+  history features are NaN in semester 1; `rec_recovery_share` needs two completed terms and a
+  setback (80% NaN in the semi layer, always NaN in the real layer).
+- Single-feature AUROC for dropout at the end of the semester: sem 1 seq1 `cur_seq1_mean` 0.936;
+  sem 1 exam `cur_not_passing_share` 0.941; sem 2 exam 0.990; sem 4 exam 0.917.
+
+**Open issues**
+- Real-layer Seq1 / Seq2 marks are back-derived from the semester's final results
+  (`expand_real.py`: seq = final mark + noise). A day-45 mark therefore already carries the
+  end-of-semester result, which no real day-45 mark would. Early-checkpoint accuracy in
+  semesters 1-2 is overstated, and Seq1, Seq2 and Exam checkpoints will look almost equally good.
+  The leakage checker cannot see this (the marks are "visible"); it must be stated as a limitation.
+- Semester-2 exam AUROC 0.99 is the inferred exit rule (left after semester 2 = passed nothing).
+- Recovery history and momentum across terms carry no information in the real layer
+  (`mom_prev_term_change` and the `rec_` term features are always NaN there).
+- `cum_units_credited` kept as its own feature; credited units are not added to credits earned.
+- Categorical static codes are stored as integers; encoding is a T7 decision per model.
+
+## T6. Event tokens for STRIDE (2026-11-23)
+
+**Done**
+- `src/stride/features/tokens.py`:
+  - `build_token_store(ds, keys)`: every student-term in full as (time, type, value, unit slot)
+    tokens sorted by time, padded to L = 112, plus one cumulative-state vector per term.
+  - `TokenDataset(store, keys)`: a torch Dataset over checkpoint rows. For day d of semester k it
+    exposes all tokens of semesters < k and only the semester-k tokens with time <= d; semesters
+    > k are never indexed; masked positions are zeroed. `batch(indices)` is the vectorised path;
+    `__getitem__` works with the default DataLoader collate.
+- Token types (15 + padding): seq1/seq2/exam mark, seq1/seq2/exam absent, final mark (day 135),
+  fee due (day 30), payment self / scholarship, sanction minor / major, late registration,
+  scholarship late, academic warning (day 135).
+- Values: mark / 20; payment / fee due that semester; 1 for flags. Time is returned as day / 135.
+- Cumulative-state token (24 dims): the 6 cumulative and 4 pass-mark features at the start of
+  the term, units and retake units enrolled that term, each with a missing flag.
+- `configs/tokens.yaml`: max_tokens_per_term 112, max_terms 6.
+- Results: `results/token_store.npz`, `results/token_summary.csv`.
+  Command: `python -m stride.features.tokens`.
+- `tests/test_tokens.py` (14 tests); full suite 131 passed.
+
+**Key numbers**
+- Store: 21,972 student-terms x 112 tokens; longest term 104 tokens, mean about 30.
+- Dataset: 65,916 checkpoint rows; batch shapes type/unit/value/time/token_mask [B, 6, 112],
+  term_mask [B, 6], state [B, 6, 24].
+- Real-layer rows carry only mark, absence and final-mark tokens; fee, payment, sanction and
+  admin tokens appear from semester 3.
+- The "no token after the checkpoint day" test and the corrupted-future test both fail when the
+  time mask is switched off (checked by mutation), and pass with it.
+
+**Open issues**
+- Same caveat as T5: real-layer Seq1 / Seq2 mark tokens are back-derived from final results.
+- A past term's tokens include its final marks, so a unit shows up to four mark tokens; the
+  encoder (T8) can use the unit slot to link them.
+- Unit slots are positions within a term, not unit identities: a re-taken unit is not linked to
+  its earlier attempt except through the cumulative-state token.
+- Static attributes are not tokens; the STRIDE head takes them from the T5 feature matrix.

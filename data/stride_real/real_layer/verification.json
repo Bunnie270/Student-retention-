@@ -1,0 +1,8 @@
+{
+  "students": 4424,
+  "enrolment_rows": 55312,
+  "woe_clipped": 178,
+  "max_abs_grade_error": 0.1999999999999993,
+  "passed_count_matches": true,
+  "seed": 7
+}

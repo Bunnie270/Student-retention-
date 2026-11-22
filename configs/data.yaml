@@ -1,0 +1,5 @@
+# Checkpoint index and student-level splits (T3).
+seed: 7
+holdout_fraction: 0.20   # final test set, touched once (hard rule 6)
+n_folds: 5               # stratified CV over the remaining students, grouped by student_id
+horizon_semesters: 2     # secondary label: exit by the end of semester k + 2

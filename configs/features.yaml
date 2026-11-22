@@ -1,0 +1,5 @@
+# Feature definitions (T5). Marks are out of 20; the pass mark is absolute (10/20).
+failed_term_pass_rate: 0.5   # a completed term is "failed" when fewer than this share of its units were passed
+setback_drop: 1.5            # ...or a "setback" when its mean mark is this far below the student's earlier mean
+baseline_sd_floor: 1.0       # minimum own standard deviation used in the own-baseline z-score
+semester_days: 135           # length of a semester, used for days overdue across semesters

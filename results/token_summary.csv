@@ -1,0 +1,16 @@
+token_type,tokens_real,per_row_real,tokens_semi,per_row_semi
+seq1_mark,237207,9.164,1194126,29.829
+seq2_mark,184181,7.116,1098898,27.45
+exam_mark,131155,5.067,1003670,25.072
+seq1_absent,4167,0.161,45552,1.138
+seq2_absent,3220,0.124,39549,0.988
+exam_absent,2273,0.088,33546,0.838
+final_mark,78129,3.018,908442,22.693
+fee_due,0,0.0,96585,2.413
+payment_self,0,0.0,66303,1.656
+payment_scholarship,0,0.0,28971,0.724
+sanction_minor,0,0.0,3487,0.087
+sanction_major,0,0.0,915,0.023
+late_registration,0,0.0,6783,0.169
+scholarship_late,0,0.0,3648,0.091
+academic_warning,0,0.0,5274,0.132

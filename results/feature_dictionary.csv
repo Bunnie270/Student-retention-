@@ -1,0 +1,61 @@
+name,family,kind,availability_rule,description,layers,missing_share_real,missing_share_semi
+ck_semester,checkpoint,numeric,known at enrolment,semester in programme (1-6),real+semi,0.0,0.0
+ck_position,checkpoint,numeric,known at enrolment,"checkpoint within the semester: 0 seq1, 1 seq2, 2 exam",real+semi,0.0,0.0
+st_course,static,categorical,known at enrolment,programme code,real+semi,0.0,0.0
+st_application_mode,static,categorical,known at enrolment,application mode code,real+semi,0.0,0.0
+st_application_order,static,numeric,known at enrolment,application preference order,real+semi,0.0,0.0
+st_previous_qualification,static,categorical,known at enrolment,previous qualification code,real+semi,0.0,0.0
+st_mother_qualification,static,categorical,known at enrolment,mother's qualification code,real+semi,0.0,0.0
+st_father_qualification,static,categorical,known at enrolment,father's qualification code,real+semi,0.0,0.0
+st_mother_occupation,static,categorical,known at enrolment,mother's occupation code,real+semi,0.0,0.0
+st_father_occupation,static,categorical,known at enrolment,father's occupation code,real+semi,0.0,0.0
+st_displaced,static,binary,known at enrolment,displaced student,real+semi,0.0,0.0
+st_scholarship_holder,static,binary,known at enrolment,scholarship holder,real+semi,0.0,0.0
+st_evening_attendance,static,binary,known at enrolment,attendance regime flag from the source data,real+semi,0.0,0.0
+st_age_at_enrollment,static,numeric,known at enrolment,age at enrolment,real+semi,0.0,0.0
+st_unemployment_rate,static,numeric,known at enrolment,macro: unemployment rate,real+semi,0.0,0.0
+st_inflation_rate,static,numeric,known at enrolment,macro: inflation rate,real+semi,0.0,0.0
+st_gdp,static,numeric,known at enrolment,macro: GDP,real+semi,0.0,0.0
+cum_cgpa,cumulative,numeric,completed semesters only (results day 135),mean final mark over assessed units,real+semi,0.5352,0.0136
+cum_credits_earned,cumulative,numeric,completed semesters only (results day 135),distinct units passed,real+semi,0.0,0.0
+cum_progress_ratio,cumulative,numeric,completed semesters only (results day 135),credits earned / distinct units attempted,real+semi,0.5336,0.0135
+cum_outstanding_failed_units,cumulative,numeric,completed semesters only (results day 135),units attempted and not yet passed,real+semi,0.0,0.0
+cum_resits_attempted,cumulative,numeric,completed semesters only (results day 135),extra exam sittings,real+semi,0.0,0.0
+cum_units_credited,cumulative,numeric,completed semesters only (results day 135),units credited from prior learning,real+semi,0.0,0.0
+cur_units,current_term,numeric,unit list known from day 0,units enrolled this semester,real+semi,0.0,0.0
+cur_retake_units,current_term,numeric,unit list known from day 0,units this semester attempted before,real+semi,0.0,0.0
+cur_seq1_mean,current_term,numeric,day >= 45,mean Seq1 mark,real+semi,0.0466,0.0
+cur_seq2_mean,current_term,numeric,day >= 90,mean Seq2 mark,real+semi,0.3644,0.3333
+cur_exam_mean,current_term,numeric,day >= 120,mean Exam mark,real+semi,0.6822,0.6667
+cur_avg,current_term,numeric,assessments with day <= checkpoint,mean so-far mark,real+semi,0.0466,0.0
+cur_seq1_absent,current_term,numeric,day >= 45,units absent at Seq1,real+semi,0.0,0.0
+cur_seq2_absent,current_term,numeric,day >= 90,units absent at Seq2,real+semi,0.3333,0.3333
+cur_exam_absent,current_term,numeric,day >= 120,units absent at the Exam,real+semi,0.6667,0.6667
+cur_absent_share,current_term,numeric,assessments with day <= checkpoint,absent assessments / expected assessments so far,real+semi,0.0417,0.0
+cur_not_passing_share,current_term,numeric,assessments with day <= checkpoint,share of units absent or with so-far mark < 10,real+semi,0.0417,0.0
+mom_current_minus_cgpa,momentum,numeric,current so-far marks + completed semesters,cur_avg - cum_cgpa,real+semi,0.5369,0.0136
+mom_current_minus_prev_term,momentum,numeric,current so-far marks + previous semester,cur_avg - previous term mean final mark,real+semi,0.5369,0.0136
+mom_prev_term_change,momentum,numeric,completed semesters only (results day 135),previous term mean - the term before,real+semi,1.0,0.0237
+mom_seq2_minus_seq1,momentum,numeric,day >= 90,cur_seq2_mean - cur_seq1_mean,real+semi,0.3644,0.3333
+pm_consecutive_failed_terms,pass_mark_persistence,numeric,completed semesters only (results day 135),most recent run of failed terms,real+semi,0.0,0.0
+pm_failed_terms_total,pass_mark_persistence,numeric,completed semesters only (results day 135),failed terms so far,real+semi,0.0,0.0
+pm_repeated_unit_fails,pass_mark_persistence,numeric,completed semesters only (results day 135),"fails of a unit beyond its first fail, summed",real+semi,0.0,0.0
+pm_max_fails_same_unit,pass_mark_persistence,numeric,completed semesters only (results day 135),largest number of fails of one unit,real+semi,0.0,0.0
+dev_own_baseline_z,own_baseline_deviation,numeric,current so-far marks + completed semesters,(cur_avg - own past mean of the same so-far mark) / own sd,real+semi,0.5369,0.0136
+dev_absent_share_change,own_baseline_deviation,numeric,current so-far marks + completed semesters,cur_absent_share - own past share of absent units,real+semi,0.5336,0.0135
+rec_setbacks_past,recovery_history,numeric,needs two completed semesters,past setback terms that have a following completed term,real+semi,1.0,0.0
+rec_recovery_share,recovery_history,numeric,needs two completed semesters,share of those setbacks followed by recovery,real+semi,1.0,0.7966
+rec_seq1_fail_recovered_share,recovery_history,numeric,completed semesters only (results day 135),past units failed at Seq1 that were passed in the end,real+semi,0.6517,0.1076
+na_fee_balance_ratio,non_academic,numeric,semesters 3-6 only; events dated <= checkpoint day,unpaid fees / fees due so far,semi,1.0,0.0
+na_fee_days_overdue,non_academic,numeric,semesters 3-6 only; events dated <= checkpoint day,days since the oldest unpaid fee fell due,semi,1.0,0.0
+na_fee_late_semesters,non_academic,numeric,semesters 3-6 only; events dated <= checkpoint day,semesters whose fee was not covered by its due day,semi,1.0,0.0
+na_scholarship_late_now,non_academic,binary,semesters 3-6 only; events dated <= checkpoint day,"scholarship holder with no disbursement yet, past the due day",semi,1.0,0.0
+na_scholarship_late_past,non_academic,numeric,semesters 3-6 only; events dated <= checkpoint day,late scholarship disbursements to date,semi,1.0,0.0
+na_sanctions_minor,non_academic,numeric,semesters 3-6 only; events dated <= checkpoint day,minor sanctions to date,semi,1.0,0.0
+na_sanctions_major,non_academic,numeric,semesters 3-6 only; events dated <= checkpoint day,major sanctions to date,semi,1.0,0.0
+na_sanctions_this_term,non_academic,numeric,semesters 3-6 only; events dated <= checkpoint day,sanctions this semester to date,semi,1.0,0.0
+na_late_registration_now,non_academic,binary,semesters 3-6 only; events dated <= checkpoint day,registered late this semester,semi,1.0,0.0
+na_late_registrations,non_academic,numeric,semesters 3-6 only; events dated <= checkpoint day,late registrations to date,semi,1.0,0.0
+na_academic_warnings,non_academic,numeric,semesters 3-6 only; events dated <= checkpoint day,academic warnings to date (issued on results day),semi,1.0,0.0
+flag_debtor,real_fee_flags,binary,UNDATED: may have been recorded after exit,real 'Debtor' flag,real+semi,0.0,0.0
+flag_tuition_up_to_date,real_fee_flags,binary,UNDATED: may have been recorded after exit,real 'Tuition fees up to date' flag,real+semi,0.0,0.0
