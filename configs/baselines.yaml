@@ -1,0 +1,20 @@
+# Comparison models (T7): pooled discrete-time hazard on checkpoint rows, trained per layer.
+seed: 7
+labels: [y_dropout, y_dropout_h]     # main: dropout at the end of this semester; secondary: by semester k + 2
+runs:                                # hard rule 3: layers separately; hard rule 4: real layer with and without fee flags
+  - {layer: real, fee_flags: true}
+  - {layer: real, fee_flags: false}
+  - {layer: semi, fee_flags: true}
+models:
+  logreg:
+    C: 1.0
+    max_iter: 3000
+    min_category_frequency: 20       # rarer category codes are grouped
+  ebm:
+    interactions: 10
+    max_rounds: 2000
+    outer_bags: 4
+  catboost:
+    iterations: 500
+    learning_rate: 0.05
+    depth: 6

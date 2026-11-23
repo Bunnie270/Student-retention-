@@ -286,3 +286,50 @@ One entry per finished task: what was done, key numbers, open issues.
 - Unit slots are positions within a term, not unit identities: a re-taken unit is not linked to
   its earlier attempt except through the cumulative-state token.
 - Static attributes are not tokens; the STRIDE head takes them from the T5 feature matrix.
+
+## T7. Comparison models (2026-11-23)
+
+**Done**
+- `src/stride/models/baselines.py`: logistic regression, EBM (`interpret`) and CatBoost as pooled
+  discrete-time hazard models on checkpoint rows, with `ck_semester` and `ck_position` as features.
+- Runs (`configs/baselines.yaml`, seed 7): real layer with fee flags, real layer without fee
+  flags, semi layer; each for `y_dropout` (end of this semester) and `y_dropout_h` (by semester
+  k + 2). Layers are trained separately (hard rule 3).
+- 5-fold cross-validation grouped by student on the 3,539 development students. The 885
+  holdout students are not used anywhere in T7.
+- Preprocessing: logistic regression = median imputation with missing indicators, standardised
+  numerics, one-hot categoricals (codes seen < 20 times grouped); EBM and CatBoost take NaN and
+  categorical codes natively. Columns with no value in a layer are dropped (46 features in the
+  real layer, 44 without flags, 60 in the semi layer).
+- Results: `results/baseline_cv_predictions.csv` (143,064 rows: one per run and development
+  risk-set row, with y and p_logreg, p_ebm, p_catboost) and `results/baseline_cv_summary.csv`.
+  Command: `python -m stride.models.baselines` (about 55 minutes on this machine).
+- `tests/test_baselines.py` (13 tests); full suite 144 passed.
+- TabPFN not run: it is optional, not installed, and the pooled real layer (20,706 training
+  rows) is above its intended size.
+
+**Key numbers (out-of-fold, pooled over checkpoints; sanity summary, CIs come in T12)**
+
+| run | label | events / rows | logreg AUROC | EBM AUROC | CatBoost AUROC |
+|---|---|---|---|---|---|
+| real, flags | y_dropout | 1,560 / 20,706 | 0.978 | 0.971 | 0.982 |
+| real, no flags | y_dropout | 1,560 / 20,706 | 0.978 | 0.972 | 0.981 |
+| real, flags | y_dropout_h | 5,073 / 20,706 | 0.906 | 0.890 | 0.882 |
+| real, no flags | y_dropout_h | 5,073 / 20,706 | 0.893 | 0.877 | 0.865 |
+| semi (method demonstration) | y_dropout | 1,851 / 32,025 | 0.989 | 0.986 | 0.993 |
+| semi (method demonstration) | y_dropout_h | 3,072 / 28,215 | 0.954 | 0.934 | 0.951 |
+
+- Headline checkpoint (semester 1, exam; 176 events in 3,539), `y_dropout`: CatBoost 0.969,
+  logreg 0.961, EBM 0.957 with flags; 0.967 / 0.959 / 0.958 without.
+- Semester 1 by checkpoint (CatBoost, flags): seq1 0.960, seq2 0.963, exam 0.969.
+- Fee flags: no effect on the main label (at most 0.002 AUROC); +0.013 to +0.017 on the
+  two-semester label.
+
+**Open issues**
+- These AUROCs are inflated by the known data artefacts: real-layer Seq1 / Seq2 marks are derived
+  from the final results (hence seq1 is nearly as good as exam), and the semester-2 exit rule is
+  a function of semester-2 marks (0.98-0.99 there). The two-semester label is the less
+  artefact-driven number.
+- Logistic regression is the best model on the two-semester label; the boosted models may be
+  overfitting with default settings. No hyperparameter tuning was done for the baselines.
+- Holdout predictions and models refit on all development students are left for T12.
