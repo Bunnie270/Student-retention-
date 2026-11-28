@@ -333,3 +333,39 @@ One entry per finished task: what was done, key numbers, open issues.
 - Logistic regression is the best model on the two-semester label; the boosted models may be
   overfitting with default settings. No hyperparameter tuning was done for the baselines.
 - Holdout predictions and models refit on all development students are left for T12.
+
+## T8. STRIDE encoder (2026-11-28)
+
+**Done**
+- `src/stride/models/encoder.py`, class `StrideEncoder`:
+  1. Token embedding: e = E_type[type] + value * V_type[type] + W_time * time + E_unit[unit slot],
+     so the meaning of `value` depends on the token type.
+  2. Term pooling: learned attention weights omega over the visible tokens of each term
+     (they sum to 1 within a term); the pooled vector is the term's events token.
+  3. Causal transformer over the term sequence state_1, events_1, state_2, events_2, ...
+     (one cumulative-state token and one events token per term) with a causal mask and padding
+     mask, so the representation of term s depends only on terms <= s.
+  - Outputs: `repr` [B, d] at the checkpoint's semester, `term_repr` [B, S, d], and `token_emb`,
+    `token_weight`, `token_mask` for the additive head (T9).
+  - `use_state_token: false` removes the cumulative-state tokens (T11 ablation).
+- `configs/stride.yaml`: d_model 64, 4 heads, 2 layers, feed-forward 128, dropout 0.1
+  (77,825 parameters), and the overfit-check settings.
+- Results: `results/encoder_overfit_sanity.csv`. Command: `python -m stride.models.encoder`.
+- `tests/test_encoder.py` (12 tests); full suite 156 passed.
+
+**Key numbers**
+- Overfit check (the T8 "done when"): 100 development students, 1,518 checkpoint rows, 93
+  dropout events, encoder + linear probe on `y_dropout`, dropout off, 150 epochs, seed 7.
+  Training loss 0.214 -> 0.0056 (target < 0.05), accuracy 99.7%, AUROC 1.000.
+  Re-run on 2026-11-28 reproduced the curve byte for byte.
+- Tests cover: no attention to the future (changing term j leaves terms < j unchanged, with and
+  without the state token); values under the masks cannot change the output; a row gives the
+  same output alone or in a batch; token weights sum to 1; gradients reach every parameter.
+
+**Open issues**
+- Speed on CPU: the 100-student check takes about 4 minutes (roughly 1.7 s per epoch for 1,518
+  rows). A training fold has about 28,000 rows, so expect on the order of 30 s per epoch; the
+  T10 search (up to 30 Optuna trials, 5 folds, 5 seeds) will be slow without a GPU or a
+  reduced search.
+- The overfit check memorises training rows only; it says nothing about generalisation.
+- The probe is a temporary linear layer; the additive hazard head replaces it in T9.
