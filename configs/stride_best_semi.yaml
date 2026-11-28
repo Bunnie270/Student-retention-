@@ -1,0 +1,14 @@
+layer: semi
+tune_fold: 0
+trial: 2
+n_trials: 10
+valid_nll: 0.08660044521093369
+hyperparameters:
+  lr: 0.0011639554198431827
+  weight_decay: 1.420961781588805e-05
+  dropout: 0.0
+  d_model: 32
+  n_layers: 2
+  hidden: 32
+  residual_l2: 0.0025090443458586718
+  epochs: 12

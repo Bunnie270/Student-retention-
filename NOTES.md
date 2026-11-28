@@ -439,3 +439,105 @@ i5-8365U, 4 cores).
 - omega depends on all tokens of the current term (softmax), so a token's contribution is
   omega_tau * g(x_tau), not g alone; T18 explanations must report it that way.
 - Not trained yet: no accuracy numbers until T10.
+
+## T10. Training STRIDE (2026-11-28)
+
+**Done**
+- `src/stride/models/train.py`: `search` (Optuna), `cv` (cross-validation), `collect`;
+  `python -m stride.models.train all` runs everything and resumes from saved fits.
+- One model per layer (hard rule 3): real layer 1 cause (dropout); semi layer 3 causes
+  (dropout_academic, dropout_admin, graduation). Real layer with and without fee flags (rule 4).
+- Training: AdamW, batches of whole students (about 256 rows), gradient clipping 1.0, intercepts
+  started at the training base rates, loss = competing-risks NLL + residual_l2 * mean(delta^2),
+  fixed number of epochs (no early stopping on the evaluation fold).
+- Search: validation NLL on fold 0, TPE sampler seed 7, median pruning. 20 trials real layer
+  (4 complete, 16 pruned), 10 trials semi layer (4 complete, 6 pruned): 30 trials in total.
+  Chosen settings in `configs/stride_best_real.yaml` and `configs/stride_best_semi.yaml`:
+  lr 0.00116, weight decay 1.4e-5, dropout 0, d_model 32, 2 layers, hidden 32,
+  residual_l2 0.0025; 10 epochs (real), 12 epochs (semi). The real-layer settings are reused
+  for the run without fee flags.
+- Cross-validation: 5 folds x 5 seeds x 3 runs = 75 fits, grouped by student. Holdout untouched.
+- Results: `results/stride_cv_predictions.csv` (73,437 rows: per-seed and seed-averaged dropout
+  probability, cause probabilities for the semi layer), `results/stride_cv_summary.csv`,
+  `results/stride_optuna_trials_{real,semi}.csv`. Models and per-fit predictions are in
+  `artifacts/stride/` (25 MB, not in git).
+- `tests/test_train.py` (8 tests); full suite 179 passed.
+- The GRU fallback was not needed: STRIDE trains properly.
+
+**Key numbers (out-of-fold, pooled over checkpoints, label = dropout at the end of this semester;
+sanity summary, confidence intervals come in T12)**
+
+| run | events / rows | STRIDE (5-seed average) | single seed, mean +/- sd | logreg | EBM | CatBoost |
+|---|---|---|---|---|---|---|
+| real, flags | 1,560 / 20,706 | 0.979 | 0.977 +/- 0.0005 | 0.978 | 0.971 | 0.982 |
+| real, no flags | 1,560 / 20,706 | 0.980 | 0.978 +/- 0.0001 | 0.978 | 0.972 | 0.981 |
+| semi (method demonstration) | 1,851 / 32,025 | 0.991 | 0.991 +/- 0.0006 | 0.989 | 0.986 | 0.993 |
+
+- AUPRC: real flags STRIDE 0.786 (logreg 0.794, EBM 0.736, CatBoost 0.837); semi STRIDE 0.894
+  (0.878 / 0.872 / 0.908). Brier: real flags 0.0295 (0.0301 / 0.0360 / 0.0260).
+- Headline checkpoint (semester 1, exam; 176 events in 3,539), with flags: STRIDE 0.960,
+  logreg 0.961, EBM 0.957, CatBoost 0.969. Without flags: 0.960 / 0.959 / 0.958 / 0.967.
+- Semester 1 by checkpoint, STRIDE with flags: seq1 0.956, seq2 0.958, exam 0.960.
+- Fee flags make no difference to STRIDE on the real layer (0.979 vs 0.980).
+- Semi layer by cause (one-vs-rest AUROC): dropout_academic 0.991, dropout_admin 0.999,
+  graduation 0.998.
+- Compute: about 30 s per real-layer fit of 10 epochs and 130-220 s per semi-layer fit of
+  12 epochs; the whole job took about 2.5 hours of awake time on this laptop.
+
+**Open issues**
+- STRIDE is level with logistic regression and slightly below CatBoost on AUROC everywhere, and
+  clearly below CatBoost on AUPRC in the real layer (0.786 vs 0.837). On this data it is an
+  interpretable model of comparable accuracy, not a more accurate one.
+- Hyperparameters were tuned on fold 0 only, so fold 0's out-of-fold numbers are slightly
+  optimistic; the holdout in T12 is the clean test.
+- The semi-layer search and the real-layer search picked the same trial (same sampler seed, so
+  the same candidate settings were tried); the search is light by design.
+- STRIDE was trained on the main label only. The comparison models also have the
+  two-semester label (`y_dropout_h`); STRIDE has no counterpart yet.
+- The first launch of the job was killed with the session, and the laptop slept for 30 minutes
+  during the second; the job resumed without loss. A temporary keep-awake was used.
+- All earlier caveats still inflate these numbers (real-layer Seq1 / Seq2 marks derived from
+  final results; semester-2 exit rule; semi layer built from the outcome).
+
+## T10 follow-up: STRIDE on the two-semester label (2026-11-28)
+
+**Why** T10 trained STRIDE on the main label only; the comparison models had both labels. The
+two-semester label needs its own training run: it cannot be derived from the main-label model,
+which would need hazards for semesters whose features a checkpoint cannot see.
+
+**Done**
+- `train.py`: a run can set `label: y_dropout_h` (dropout by the end of semester k + 2), trained
+  as a single cause; rows whose window is not observed are left out, as for the comparison
+  models. Three runs added to `configs/stride.yaml`: `real_flags_h`, `real_noflags_h`,
+  `semi_flags_h`. Tuned settings reused (no new search; the 30-trial budget is spent).
+- 75 more fits (5 folds x 5 seeds x 3 runs), about 57 minutes.
+- `results/stride_cv_predictions.csv` now has 143,064 rows for six runs, with a `label` column
+  and generic columns `p`, `p_seed0..4`, `y` (previously `p_dropout`, `y_dropout`). The rows and
+  labels match `baseline_cv_predictions.csv` run for run (tested).
+- Full suite 180 passed.
+
+**Key numbers (out-of-fold AUROC, pooled over checkpoints; CIs come in T12)**
+
+| run | label | events / rows | STRIDE (5-seed avg) | single seed mean +/- sd | logreg | EBM | CatBoost |
+|---|---|---|---|---|---|---|---|
+| real, flags | dropout by k+2 | 5,073 / 20,706 | 0.904 | 0.900 +/- 0.0013 | 0.906 | 0.890 | 0.882 |
+| real, no flags | dropout by k+2 | 5,073 / 20,706 | 0.892 | 0.888 +/- 0.0016 | 0.893 | 0.877 | 0.865 |
+| semi (method demonstration) | dropout by k+2 | 3,072 / 28,215 | 0.958 | 0.955 +/- 0.0010 | 0.954 | 0.934 | 0.951 |
+
+- AUPRC: real flags STRIDE 0.805 (logreg 0.807, EBM 0.779, CatBoost 0.754); real no flags 0.782
+  (0.786 / 0.754 / 0.725); semi 0.852 (0.842 / 0.797 / 0.831).
+- Brier: real flags 0.0939 (0.0944 / 0.1038 / 0.1100); semi 0.0355 (0.0368 / 0.0451 / 0.0388).
+- Semester 1 by checkpoint, real flags: STRIDE seq1 0.899, seq2 0.900, exam 0.901;
+  logreg 0.896 / 0.899 / 0.907.
+- Fee flags add 0.012 AUROC for STRIDE on this label (0.904 vs 0.892), as for the other models.
+
+**Reading**
+- On the two-semester label STRIDE is level with logistic regression and ahead of EBM and
+  CatBoost in the real layer, and the best of the four in the semi layer. On the main label it
+  was level with logistic regression and slightly behind CatBoost.
+- Across both labels STRIDE and logistic regression are within about 0.004 AUROC of each other
+  in the real layer; differences this small need the T12 confidence intervals before any claim.
+
+**Open issues**
+- The two-semester label at semesters 1-2 still reaches into simulated semesters 3-4.
+- The ablations (T11) use the main label unless decided otherwise.

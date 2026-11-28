@@ -13,6 +13,33 @@ head:                         # T9 additive hazard head
   residual_hidden: 32         # width of the residual network delta
   use_residual: true          # false = ablation "without the residual" (T11)
   residual_l2: 0.01           # weight of the penalty mean(delta^2) in the training loss (T10)
+train:                        # T10
+  seeds: [0, 1, 2, 3, 4]      # hard rule 7: 5 seeds for neural models
+  max_epochs: 12              # upper bound; the search picks the number of epochs
+  rows_per_batch: 256         # batches are built from whole students, about this many rows
+  grad_clip: 1.0
+  threads: 4
+  defaults:                   # used when no tuned file configs/stride_best_<layer>.yaml exists
+    lr: 0.003
+    weight_decay: 0.0001
+    dropout: 0.1
+    d_model: 64
+    n_layers: 2
+    hidden: 16
+    residual_l2: 0.01
+    epochs: 8
+search:                       # light Optuna search (<= 30 trials in total), on one validation fold
+  tune_fold: 0
+  n_trials: {real: 20, semi: 10}
+  seed: 7
+runs:                         # hard rule 3: layers separately; hard rule 4: real layer with and without fee flags
+  - {name: real_flags, layer: real, fee_flags: true}
+  - {name: real_noflags, layer: real, fee_flags: false}
+  - {name: semi_flags, layer: semi, fee_flags: true}
+  # secondary label: dropout by the end of semester k + 2 (single cause; tuned settings reused)
+  - {name: real_flags_h, layer: real, fee_flags: true, label: y_dropout_h}
+  - {name: real_noflags_h, layer: real, fee_flags: false, label: y_dropout_h}
+  - {name: semi_flags_h, layer: semi, fee_flags: true, label: y_dropout_h}
 overfit_sanity:               # T8 "done when": the encoder can memorise a small subset
   n_students: 100
   epochs: 150
