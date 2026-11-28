@@ -369,3 +369,73 @@ One entry per finished task: what was done, key numbers, open issues.
   reduced search.
 - The overfit check memorises training rows only; it says nothing about generalisation.
 - The probe is a temporary linear layer; the additive hazard head replaces it in T9.
+
+## T8 follow-up: faster encoder (2026-11-28)
+
+**Why** The first encoder spent about 80% of each training step embedding padding (only 26% of
+the padded token slots of a batch hold real tokens). No GPU on this machine (Intel UHD 620,
+i5-8365U, 4 cores).
+
+**Done** (all three leave the outputs unchanged; max difference 1e-6 against the first version)
+- Only real, visible tokens are embedded; pooling is a per-term softmax over a flat token list.
+- The transformer runs only up to the latest semester present in the batch.
+- A term instance shared by several rows of a batch is embedded once. `TokenDataset.batch` now
+  returns `term_key` [B, S] (student-term + visibility level), and
+  `TokenDataset.student_batches()` builds batches from whole students so that sharing happens.
+- Encoder outputs for the head: `token_emb` [N, d], `token_weight_flat`, `token_segment`,
+  `term_segment` [B, S], `token_index`.
+
+**Key numbers** (training step, old encoder with random batches = 1.0x; best of 5 repeats)
+- Real layer (semesters 1-2): 1.31 -> 0.36 ms per row, 3.7x (3.1x with random batches).
+- Semi layer (semesters 3-6): 1.46 -> 0.86 ms per row, 1.7x (1.3x with random batches).
+  Tokens embedded per batch fall about 3.8x there; what remains is the transformer over terms.
+- Overfit check re-run with the final encoder: final train loss 0.0052, accuracy 99.8% (passes).
+- Estimated epoch on a training fold: about 6 s real layer (16,500 rows), about 22 s semi layer
+  (25,600 rows).
+
+**Open issues**
+- Timings on this laptop vary by 20-30% between runs.
+- Further speed needs hardware (GPU cluster / Colab) or a smaller search in T10, not more code.
+- A bug in the first version of `term_key` (day-45 visibility collided with "whole term") was
+  caught by the equivalence check; `test_equal_term_keys_mean_identical_content` now guards it.
+
+## T9. STRIDE additive hazard head (2026-11-28)
+
+**Done**
+- `src/stride/models/head.py`:
+  - `AdditiveHazardHead`: eta_k = intercept alpha_{k,h} + static f + history q + recent
+    (sum over current-term tokens of omega_tau g_k(x_tau)) + momentum r + non-academic n +
+    residual delta. Each part is returned separately and the logit is defined as their sum.
+  - Shape functions: one small one-input network per numeric feature (evaluated together), a
+    lookup table per categorical feature, and a learned contribution for a missing value.
+  - `TabularPrep`: standardisation and category vocabularies fitted on training rows only.
+  - `competing_risks_nll` and `hazards`: discrete-time competing risks with "no event" as the
+    reference outcome; one cause reduces to logistic regression.
+  - `Stride`: encoder + head.
+- Parts and feature families: static = static; history = cumulative, pass-mark persistence,
+  recovery history; momentum = momentum, own-baseline deviation; non-academic = non-academic,
+  real fee flags; recent = tokens of the current term; time index h = semester x checkpoint
+  position (18 values). Current-term mark features (`cur_`) are not head inputs: the marks enter
+  as tokens.
+- `configs/stride.yaml` `head`: hidden 16, token_hidden 32, residual_hidden 32, use_residual,
+  residual_l2 0.01 (penalty mean(delta^2), applied in T10).
+- `tests/test_head.py` (12 tests); full suite 171 passed.
+
+**Key numbers**
+- The T9 "done when": the seven parts sum to the logit exactly (`torch.equal`), with every part
+  active; per-feature contributions sum to their part and per-token contributions sum to the
+  recent part (within 1e-4 / 1e-5).
+- The recent part does not change when earlier terms change; tabular parts do not change when
+  tokens change; history reaches the prediction through the residual and the history features.
+- 15 optimisation steps on a small semi-layer sample cut the loss by more than 40% and every
+  parameter receives a gradient.
+
+**Open issues**
+- Number of causes is a T10 decision: real layer = 1 cause (dropout); semi layer = 3 causes
+  (dropout_academic, dropout_admin, graduation). The plan is one model per layer, like the
+  comparison models.
+- The encoder's history representation enters only through the residual delta. If delta is
+  penalised hard or switched off, history is carried by the cumulative features alone.
+- omega depends on all tokens of the current term (softmax), so a token's contribution is
+  omega_tau * g(x_tau), not g alone; T18 explanations must report it that way.
+- Not trained yet: no accuracy numbers until T10.

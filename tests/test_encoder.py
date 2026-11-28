@@ -37,11 +37,31 @@ def model():
 def test_output_shapes(model, batch):
     out = model(batch)
     B, S = batch["term_mask"].shape
-    L = out["token_mask"].shape[2]
+    L, N = batch["type"].shape[2], len(out["token_emb"])
     assert out["repr"].shape == (B, 32) and out["term_repr"].shape == (B, S, 32)
-    assert out["token_emb"].shape == (B, S, L, 32) and out["token_weight"].shape == (B, S, L)
-    assert L <= batch["type"].shape[2] and out["token_mask"].sum() == batch["token_mask"].sum()
-    assert all(torch.isfinite(v).all() for k, v in out.items() if k != "token_mask")
+    assert out["token_weight"].shape == (B, S, L) and out["term_segment"].shape == (B, S)
+    assert out["token_emb"].shape == (N, 32) and out["token_weight_flat"].shape == (N,)
+    assert out["token_index"].shape == (N, 3) and out["token_segment"].shape == (N,)
+    assert 0 < N <= int(batch["token_mask"].sum())                  # shared terms are embedded once
+    b, s, l = out["token_index"].unbind(dim=1)
+    assert batch["token_mask"][b, s, l].all()
+    assert torch.equal(out["token_weight"][b, s, l], out["token_weight_flat"])
+    assert torch.equal(out["term_segment"][b, s], out["token_segment"])
+    assert torch.equal(out["term_segment"] >= 0, batch["term_mask"])
+    assert all(torch.isfinite(v).all() for k, v in out.items() if v.dtype.is_floating_point)
+
+
+def test_sharing_terms_does_not_change_the_output(data, model):
+    """Embedding each distinct term once (term_key) gives the same result as embedding every slot."""
+    dataset, index = data
+    students = index["student_id"].unique()[:6]
+    rows = np.flatnonzero(index["student_id"].isin(students).to_numpy())
+    shared = dataset.batch(rows)
+    separate = {k: v for k, v in shared.items() if k != "term_key"}
+    a, b = model(shared), model(separate)
+    assert len(a["token_emb"]) < 0.6 * len(b["token_emb"])          # the saving is real
+    for name in ["repr", "term_repr", "token_weight"]:
+        assert torch.allclose(a[name], b[name], atol=1e-5), name
 
 
 def test_token_weights_sum_to_one_over_visible_tokens(model, batch):

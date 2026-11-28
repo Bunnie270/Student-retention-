@@ -7,6 +7,8 @@ Input: a `TokenDataset` batch (T6) for B checkpoint rows, S terms, L tokens per 
    so the meaning of `value` depends on the token type (a mark, a payment share, a flag).
 2. Term pooling. The visible tokens of a term are combined with learned attention weights
    omega (they sum to 1 over the visible tokens of the term): events_s = sum_tau omega_tau e_tau.
+   Only real tokens are embedded (about a quarter of the padded slots), which is what makes
+   training fast enough on a CPU.
 3. Causal transformer over terms. Each term contributes two sequence elements, its
    cumulative-state token (the record at the start of the term) and its events token:
        state_1, events_1, state_2, events_2, ...
@@ -14,8 +16,15 @@ Input: a `TokenDataset` batch (T6) for B checkpoint rows, S terms, L tokens per 
    representation of term s depends only on terms <= s. Terms after the checkpoint's
    semester are padding and are masked out as well.
 
-Output: `repr` [B, d], the representation at the checkpoint's own semester, plus the per-term
-representations and the per-token embeddings and weights that the additive head (T9) uses.
+Output: `repr` [B, d], the representation at the checkpoint's own semester; `term_repr` [B, S, d];
+`token_weight` [B, S, L]; and, for the additive head (T9), the N distinct real tokens of the batch:
+`token_emb` [N, d], `token_weight_flat` [N], `token_segment` [N] (which term instance a token
+belongs to), `token_index` [N, 3] (row, term, position of one occurrence), and `term_segment`
+[B, S] (the term instance used by each row's term, -1 for padding).
+
+Speed: a term instance that several rows of a batch share (the completed terms of a student,
+when `term_key` is in the batch) is embedded once. Batches built from whole students
+(`student_batches` in features/tokens.py) make the most of this.
 
 Run as a script for the T8 sanity check (overfit a 100-student subset):
     python -m stride.models.encoder
@@ -52,11 +61,12 @@ class TokenEmbedding(nn.Module):
         self.time_emb = nn.Linear(1, d_model)
         self.norm = nn.LayerNorm(d_model)
 
-    def forward(self, batch: dict) -> torch.Tensor:
-        t = batch["type"]
-        e = (self.type_emb(t) + batch["value"].unsqueeze(-1) * self.value_emb(t)
-             + self.time_emb(batch["time"].unsqueeze(-1)) + self.unit_emb(batch["unit"].clamp(max=self.max_unit_slots)))
-        return self.norm(e) * batch["token_mask"].unsqueeze(-1)        # [B, S, L, d], zero where masked
+    def forward(self, type_: torch.Tensor, value: torch.Tensor, time: torch.Tensor,
+                unit: torch.Tensor) -> torch.Tensor:
+        """Embeddings [N, d] of N real tokens given as flat tensors."""
+        e = (self.type_emb(type_) + value.unsqueeze(-1) * self.value_emb(type_)
+             + self.time_emb(time.unsqueeze(-1)) + self.unit_emb(unit.clamp(max=self.max_unit_slots)))
+        return self.norm(e)
 
 
 class StrideEncoder(nn.Module):
@@ -75,41 +85,60 @@ class StrideEncoder(nn.Module):
         self.transformer = nn.TransformerEncoder(layer, n_layers, enable_nested_tensor=False)
         self.norm = nn.LayerNorm(d_model)
 
-    def pool_terms(self, token_emb: torch.Tensor, token_mask: torch.Tensor):
-        """Attention weights over the visible tokens of each term, and the pooled term vectors."""
-        scores = self.score(token_emb).squeeze(-1).masked_fill(~token_mask, float("-inf"))
-        weights = torch.nan_to_num(torch.softmax(scores, dim=-1))      # all-masked term -> zeros
-        return weights, (weights.unsqueeze(-1) * token_emb).sum(dim=2)
-
-    @staticmethod
-    def trim(batch: dict) -> dict:
-        """Drop trailing token columns that are padding for every row of the batch (speed only)."""
-        used = batch["token_mask"].any(dim=0).any(dim=0).nonzero()
-        length = int(used.max()) + 1 if len(used) else 1
-        return {k: (v[:, :, :length] if k in ("type", "unit", "value", "time", "token_mask") else v)
-                for k, v in batch.items()}
+    def pool_terms(self, token_emb: torch.Tensor, segment: torch.Tensor, n_segments: int):
+        """Attention weights over the tokens of each term (softmax within a segment) and the
+        pooled term vectors. Only real tokens are passed in; a term without tokens pools to zero."""
+        scores = self.score(token_emb).squeeze(-1)
+        top = torch.full((n_segments,), float("-inf"), device=scores.device).scatter_reduce(
+            0, segment, scores.detach(), reduce="amax")
+        raw = (scores - top[segment]).exp()
+        total = torch.zeros(n_segments, device=scores.device).index_add(0, segment, raw)
+        weights = raw / total[segment]
+        pooled = torch.zeros(n_segments, token_emb.shape[1], device=scores.device).index_add(
+            0, segment, weights.unsqueeze(-1) * token_emb)
+        return weights, pooled
 
     def forward(self, batch: dict) -> dict:
-        batch = self.trim(batch)
-        token_emb = self.embed(batch)
-        weights, events = self.pool_terms(token_emb, batch["token_mask"])
-        B, S, _ = events.shape
+        mask = batch["token_mask"]
+        B, S, L = mask.shape
+        # Each distinct term instance (same student-term, same visibility) is embedded once per
+        # batch; rows that share it (a student's later checkpoints share the completed terms) reuse it.
+        key = batch["term_key"] if "term_key" in batch else             torch.arange(B * S, device=mask.device).view(B, S).masked_fill(~batch["term_mask"], -1)
+        slot = (key.reshape(-1) >= 0).nonzero().squeeze(-1)             # term instances in use
+        unique, inverse = torch.unique(key.reshape(-1)[slot], return_inverse=True)
+        first = torch.full((len(unique),), B * S, device=mask.device).scatter_reduce(0, inverse, slot, reduce="amin")
+        chosen = torch.zeros(B * S, dtype=torch.bool, device=mask.device)
+        chosen[first] = True
+        term_segment = torch.full((B * S,), -1, device=mask.device).index_put((slot,), inverse)
+        b, s, l = (mask & chosen.view(B, S, 1)).nonzero(as_tuple=True)  # real tokens of the chosen instances
+        token_segment = term_segment[b * S + s]
+        token_emb = self.embed(batch["type"][b, s, l], batch["value"][b, s, l], batch["time"][b, s, l],
+                               batch["unit"][b, s, l])
+        flat_weights, pooled = self.pool_terms(token_emb, token_segment, len(unique))
+        events = torch.zeros(B * S, pooled.shape[1], device=mask.device).index_put((slot,), pooled[inverse])
+        per_instance = torch.zeros(len(unique), L, device=mask.device).index_put((token_segment, l), flat_weights)
+        weights = torch.zeros(B * S, L, device=mask.device).index_put((slot,), per_instance[inverse]).view(B, S, L)
+        full_terms, S = S, int(batch["sem"].max())                     # no row looks past its own semester
+        events = events.view(B, full_terms, -1)[:, :S]
+        term_mask, state_in = batch["term_mask"][:, :S], batch["state"][:, :S]
         position = self.term_position(torch.arange(S, device=events.device))[None]
         events = events + position + self.kind.weight[1]
         if self.use_state_token:
-            state = self.state(batch["state"]) + position + self.kind.weight[0]
+            state = self.state(state_in) + position + self.kind.weight[0]
             sequence = torch.stack([state, events], dim=2).reshape(B, 2 * S, -1)
-            padding = (~batch["term_mask"]).repeat_interleave(2, dim=1)
+            padding = (~term_mask).repeat_interleave(2, dim=1)
         else:
-            sequence, padding = events, ~batch["term_mask"]
+            sequence, padding = events, ~term_mask
         n = sequence.shape[1]
         causal = torch.triu(torch.ones(n, n, dtype=torch.bool, device=sequence.device), diagonal=1)
         hidden = self.norm(self.transformer(sequence, mask=causal, src_key_padding_mask=padding))
         term_repr = hidden[:, 1::2] if self.use_state_token else hidden
-        term_repr = term_repr * batch["term_mask"].unsqueeze(-1)
+        term_repr = term_repr * term_mask.unsqueeze(-1)
         current = term_repr[torch.arange(B, device=term_repr.device), batch["sem"] - 1]
-        return {"repr": current, "term_repr": term_repr, "token_emb": token_emb, "token_weight": weights,
-                "token_mask": batch["token_mask"]}
+        term_repr = nn.functional.pad(term_repr, (0, 0, 0, full_terms - S))     # back to [B, max_terms, d]
+        return {"repr": current, "term_repr": term_repr, "token_weight": weights, "token_mask": mask,
+                "token_emb": token_emb, "token_weight_flat": flat_weights, "token_segment": token_segment,
+                "term_segment": term_segment.view(B, full_terms), "token_index": torch.stack([b, s, l], dim=1)}
 
 
 def overfit_sanity(dataset, labels: np.ndarray, encoder_cfg: dict, epochs: int, batch_size: int, lr: float,

@@ -148,6 +148,7 @@ class TokenDataset(torch.utils.data.Dataset):
     type, unit [B, S, L] long; value, time [B, S, L] float (time = day / 135);
     token_mask [B, S, L] bool (True = real token the checkpoint may see);
     term_mask [B, S] bool (True = semester <= k); state [B, S, C] float;
+    term_key [B, S] long (equal keys = same student-term at the same visibility; -1 = padding);
     sem [B] long; day [B] long.  Term position s holds semester s + 1.
     """
 
@@ -168,6 +169,19 @@ class TokenDataset(torch.utils.data.Dataset):
         self.sem = torch.from_numpy(sem.astype("int64"))
         self.day = torch.from_numpy(self.keys["day"].to_numpy().astype("int64"))
         self.store = {n: torch.from_numpy(getattr(store, n)) for n in ["type", "time", "value", "unit", "state"]}
+        self.cutoffs = torch.tensor(sorted(ASSESSMENT_DAYS.values()))            # checkpoint days
+
+    def student_batches(self, students_per_batch: int, generator: torch.Generator | None = None,
+                        shuffle: bool = True) -> list[torch.Tensor]:
+        """Row indices grouped so that a batch holds every checkpoint row of its students.
+
+        Rows of one student share their completed terms, which the encoder then embeds once.
+        """
+        codes, _ = pd.factorize(self.keys["student_id"])
+        order = torch.randperm(codes.max() + 1, generator=generator) if shuffle else torch.arange(codes.max() + 1)
+        by_student = pd.Series(np.arange(len(codes))).groupby(codes).apply(lambda s: s.to_numpy())
+        return [torch.from_numpy(np.concatenate([by_student[int(c)] for c in chunk]))
+                for chunk in order.split(students_per_batch)]
 
     def __len__(self) -> int:
         return len(self.keys)
@@ -182,9 +196,12 @@ class TokenDataset(torch.utils.data.Dataset):
         visible = ~current[:, :, None] | (time <= day[:, None, None])
         mask = (type_ != 0) & term_mask[:, :, None] & visible
         zero = lambda t: t * mask
+        # identifies what a term slot shows: the student-term and how much of it is visible
+        level = (torch.bucketize(day, self.cutoffs) + 1)[:, None] * current      # 0 = whole term, 1-3 = up to seq1 / seq2 / exam
+        term_key = (rows * (len(self.cutoffs) + 1) + level).masked_fill(~term_mask, -1)
         return {"type": zero(type_), "unit": zero(self.store["unit"][r].long()),
                 "value": zero(self.store["value"][r]), "time": zero(time).float() / RESULTS_DAY,
-                "token_mask": mask, "term_mask": term_mask,
+                "token_mask": mask, "term_mask": term_mask, "term_key": term_key,
                 "state": self.store["state"][r] * term_mask[:, :, None], "sem": sem, "day": day}
 
     def __getitem__(self, i: int) -> dict[str, torch.Tensor]:

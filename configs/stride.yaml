@@ -7,6 +7,12 @@ encoder:
   dropout: 0.1
   max_unit_slots: 32          # unit slots above this share one embedding
   use_state_token: true       # false = ablation "without the cumulative-state token" (T11)
+head:                         # T9 additive hazard head
+  hidden: 16                  # width of each per-feature shape function
+  token_hidden: 32            # width of the recent-events function g
+  residual_hidden: 32         # width of the residual network delta
+  use_residual: true          # false = ablation "without the residual" (T11)
+  residual_l2: 0.01           # weight of the penalty mean(delta^2) in the training loss (T10)
 overfit_sanity:               # T8 "done when": the encoder can memorise a small subset
   n_students: 100
   epochs: 150

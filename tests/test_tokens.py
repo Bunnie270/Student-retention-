@@ -155,3 +155,32 @@ def test_default_collate_works(dataset):
     loader = torch.utils.data.DataLoader(dataset, batch_size=8, shuffle=False)
     b = next(iter(loader))
     assert b["type"].shape[0] == 8 and torch.equal(b["type"], dataset.batch(range(8))["type"])
+
+
+def test_equal_term_keys_mean_identical_content(dataset, keys):
+    """term_key lets the encoder embed a shared term once, so equal keys must show the same tokens."""
+    students = keys["student_id"].unique()[:40]
+    b = dataset.batch(np.flatnonzero(keys["student_id"].isin(students).to_numpy()))
+    key = b["term_key"]
+    assert torch.equal(key >= 0, b["term_mask"])
+    flat = lambda t: t.reshape(-1, t.shape[-1])
+    valid = (key.reshape(-1) >= 0).nonzero().squeeze(-1)
+    unique, inverse = torch.unique(key.reshape(-1)[valid], return_inverse=True)
+    assert len(unique) < len(valid)                                  # completed terms are shared
+    first = torch.full((len(unique),), len(key.reshape(-1))).scatter_reduce(0, inverse, valid, reduce="amin")
+    for name in ["type", "value", "time", "unit", "token_mask", "state"]:
+        t = flat(b[name])
+        assert torch.equal(t[valid], t[first[inverse]]), name
+    # a partly visible current term never shares a key with the complete term
+    S = key.shape[1]
+    current = torch.arange(1, S + 1)[None, :] == b["sem"][:, None]
+    assert not set(key[current].tolist()) & set(key[~current & (key >= 0)].tolist())
+
+
+def test_student_batches_cover_every_row_once(dataset, keys):
+    batches = dataset.student_batches(16, generator=torch.Generator().manual_seed(0))
+    rows = torch.cat(batches)
+    assert sorted(rows.tolist()) == list(range(len(dataset)))
+    students = [set(keys["student_id"].to_numpy()[b.numpy()]) for b in batches]
+    assert all(len(s) <= 16 for s in students)
+    assert sum(len(s) for s in students) == keys["student_id"].nunique()      # no student is split
