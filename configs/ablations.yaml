@@ -1,0 +1,41 @@
+# T11 ablations of STRIDE. Each ablation is trained exactly like its base run in configs/stride.yaml
+# (same label, folds, seeds and tuned settings) with one thing removed.
+bases:                        # hard rule 3: layers separately; hard rule 4: real layer with and without fee flags
+  - real_flags
+  - real_noflags
+  - semi_flags
+ablations:
+  - name: no_momentum
+    removes: the momentum features
+    exclude_families: [momentum]
+  - name: no_persistence
+    removes: the pass-mark persistence features (also inside the cumulative-state token)
+    exclude_families: [pass_mark_persistence]
+    drop_state:
+      - pm_consecutive_failed_terms
+      - pm_failed_terms_total
+      - pm_repeated_unit_fails
+      - pm_max_fails_same_unit
+      - pm_consecutive_failed_terms_missing
+      - pm_failed_terms_total_missing
+      - pm_repeated_unit_fails_missing
+      - pm_max_fails_same_unit_missing
+  - name: no_non_academic
+    removes: the dated non-academic features and the fee, payment, sanction and admin tokens
+    layers: [semi]            # semesters 1-2 have no dated non-academic data
+    exclude_families: [non_academic]
+    drop_token_types: [fee_due, payment_self, payment_scholarship, sanction_minor, sanction_major,
+                       late_registration, scholarship_late, academic_warning]
+  - name: no_fee_flags
+    removes: the undated real fee flags
+    fee_flags: false
+    same_as: {real_flags: real_noflags}     # already trained in T10: reused, not retrained
+  - name: no_residual
+    removes: the neural residual delta
+    overrides: {use_residual: false}
+  - name: no_state_token
+    removes: the cumulative-state token
+    overrides: {use_state_token: false}
+bootstrap:                    # 95% interval of the AUROC difference, resampling students
+  n: 500
+  seed: 7

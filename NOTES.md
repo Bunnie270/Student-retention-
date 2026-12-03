@@ -541,3 +541,63 @@ which would need hazards for semesters whose features a checkpoint cannot see.
 **Open issues**
 - The two-semester label at semesters 1-2 still reaches into simulated semesters 3-4.
 - The ablations (T11) use the main label unless decided otherwise.
+
+---
+
+## T11: ablations of STRIDE (2026-11-29, rechecked 2026-12-03)
+
+**Done**
+- `src/stride/models/ablations.py`, `configs/ablations.yaml`, `tests/test_ablations.py`.
+  `train.py`: a run can hide token types and zero cumulative-state entries (`ablate_batch`).
+- Six ablations on the main label, each trained like its base run (same folds, seeds, tuned
+  settings), so every difference is paired. Bases: `real_flags`, `real_noflags`, `semi_flags`.
+- 14 new runs, 350 fits, 23:47 to 04:48, no errors. Two cells need no training: non-academic does
+  not apply to the real layer (no dated features or tokens in semesters 1-2), and "real without
+  fee flags" is the T10 run `real_noflags` (reused).
+- What is removed: momentum = 4 `mom_` features; persistence = 4 `pm_` features and the same
+  entries of the state token; non-academic = 11 `na_` features and the 8 fee / payment /
+  sanction / admin token types; fee flags = 2 flags; residual; state token.
+- Outputs: `results/ablation_table.csv`, `results/ablation_predictions.csv`.
+- Recheck: all 350 saved models carry the right settings and feature lists; reloaded models
+  reproduce their saved predictions; AUROCs recomputed from the raw fold files match the table;
+  no holdout student; table reproduced exactly by a second collect. Full suite 189 passed.
+
+**Key numbers (AUROC, ablated minus full; 95% interval from a bootstrap over students)**
+
+| base | ablation | pooled | headline (sem 1 exam, 176 events) |
+|---|---|---|---|
+| real, flags (full 0.9791 / 0.9597) | momentum | -0.0016 [-0.0024, -0.0007] | -0.0008 [-0.0026, +0.0008] |
+| | persistence | +0.0002 [-0.0002, +0.0006] | +0.0010 [-0.0004, +0.0024] |
+| | fee flags | +0.0003 [-0.0001, +0.0008] | -0.0001 [-0.0019, +0.0017] |
+| | residual | -0.0006 [-0.0013, +0.0001] | -0.0038 [-0.0057, -0.0020] |
+| | state token | +0.0002 [-0.0001, +0.0004] | +0.0006 [-0.0001, +0.0014] |
+| real, no flags (full 0.9795 / 0.9595) | momentum | -0.0016 [-0.0024, -0.0009] | -0.0016 [-0.0029, -0.0003] |
+| | persistence | -0.0003 [-0.0007, 0.0000] | -0.0013 [-0.0028, +0.0001] |
+| | residual | -0.0007 [-0.0013, -0.0001] | -0.0039 [-0.0058, -0.0020] |
+| | state token | 0.0000 [-0.0003, +0.0002] | +0.0002 [-0.0007, +0.0010] |
+| semi, method demonstration (full 0.9913) | momentum | -0.0002 [-0.0008, +0.0004] | |
+| | persistence | +0.0001 [-0.0001, +0.0003] | |
+| | non-academic | -0.0179 [-0.0242, -0.0124] | |
+| | fee flags | -0.0003 [-0.0005, 0.0000] | |
+| | residual | -0.0002 [-0.0005, +0.0001] | |
+| | state token | +0.0002 [0.0000, +0.0004] | |
+
+- AUPRC at the headline checkpoint: residual -0.055 (0.517 to 0.462 with flags, 0.502 to 0.448
+  without); non-academic in the semi layer -0.091 pooled (0.894 to 0.802).
+
+**Reading**
+- Only two removals clearly cost accuracy: the non-academic data in the semi layer, and the
+  residual at the headline checkpoint. Momentum costs a little (about 0.002 pooled).
+- Persistence, the state token and the fee flags make no measurable difference on this label.
+- The non-academic effect is expected by construction: `dropout_admin` is generated from unpaid
+  fees. It shows the method uses that data; it is not evidence about real students.
+- The transformer output reaches the logit only through the residual, so "no residual" removes
+  the whole transformer and the state token. Its small pooled cost means the additive parts
+  carry almost all of the accuracy.
+- Removing a feature family does not remove the raw marks, so the encoder can partly rebuild
+  momentum and persistence from tokens. Small effects are a lower bound on their importance.
+
+**Open issues**
+- Ablations use the main label only; on the two-semester label the fee flags were worth 0.012.
+- Intervals are for the seed-averaged prediction and do not include retraining variance beyond
+  the 5 seeds (seed sd of the difference is in the table).

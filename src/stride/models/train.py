@@ -42,7 +42,7 @@ from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_s
 from stride import CONFIGS_DIR, RESULTS_DIR, ROOT
 from stride.data.checkpoints import HOLDOUT_FOLD
 from stride.data.loaders import load_dataset
-from stride.features.tokens import TokenDataset, build_token_store
+from stride.features.tokens import STATE_NAMES, TYPE_ID, TokenDataset, build_token_store
 from stride.features.visibility import KEY_COLUMNS
 from stride.models.baselines import modelling_table
 from stride.models.encoder import load_config
@@ -68,6 +68,8 @@ class RunData:
     students: dict                # student_id -> row numbers
     causes: list[str]             # cause names, in the order of the event numbers 1..K
     label: str = MAIN_LABEL
+    drop_token_types: tuple = ()  # T11 ablations: token types hidden from the encoder
+    drop_state: tuple = ()        # T11 ablations: cumulative-state entries set to zero
 
     @property
     def n_causes(self) -> int:
@@ -92,7 +94,7 @@ class Workspace:
         self.dataset = TokenDataset(build_token_store(ds, keys), keys)
 
     def run(self, name: str, layer: str, fee_flags: bool = True, exclude_families=(),
-            label: str = MAIN_LABEL) -> RunData:
+            label: str = MAIN_LABEL, drop_token_types=(), drop_state=()) -> RunData:
         keep = self.table["layer"] == layer
         if label == HORIZON_LABEL:
             keep &= self.table[HORIZON_LABEL].notna()                 # window observed
@@ -106,7 +108,8 @@ class Workspace:
             event = torch.as_tensor(rows["event_code"].map(code_to_event).fillna(0).to_numpy(dtype="int64"))
         students = {s: g.to_numpy() for s, g in pd.Series(np.arange(len(rows))).groupby(rows["student_id"].to_numpy())}
         return RunData(name, layer, rows, position, self.dataset, event,
-                       head_feature_columns(exclude_families, fee_flags), students, causes, label)
+                       head_feature_columns(exclude_families, fee_flags), students, causes, label,
+                       tuple(drop_token_types), tuple(drop_state))
 
 
 def student_batches(data: RunData, idx: np.ndarray, rows_per_batch: int, rng=None) -> list[np.ndarray]:
@@ -133,8 +136,25 @@ def model_configs(cfg: dict, hp: dict, overrides: dict | None = None) -> tuple[d
     return encoder, head
 
 
+def ablate_batch(batch: dict, drop_token_types=(), drop_state=()) -> dict:
+    """Hide token types and zero cumulative-state entries (T11). Returns a new batch."""
+    batch = dict(batch)
+    if drop_token_types:
+        gone = torch.isin(batch["type"], torch.tensor([TYPE_ID[t] for t in drop_token_types]))
+        batch["token_mask"] = batch["token_mask"] & ~gone
+        for name in ["type", "unit", "value", "time"]:
+            batch[name] = batch[name] * ~gone
+    if drop_state:
+        batch["state"] = batch["state"].clone()
+        batch["state"][..., [STATE_NAMES.index(n) for n in drop_state]] = 0.0
+    return batch
+
+
 def run_model(model, data: RunData, tab: dict, rows: np.ndarray) -> dict:
-    return model(data.dataset.batch(data.position[rows]), {k: v[rows] for k, v in tab.items()})
+    batch = data.dataset.batch(data.position[rows])
+    if data.drop_token_types or data.drop_state:
+        batch = ablate_batch(batch, data.drop_token_types, data.drop_state)
+    return model(batch, {k: v[rows] for k, v in tab.items()})
 
 
 def predict(model, data: RunData, tab: dict, idx: np.ndarray, rows_per_batch: int = 512):
@@ -254,8 +274,14 @@ def search(ws: Workspace, layer: str, cfg: dict) -> None:
 # ------------------------------------------------------------------------------- cross-validation
 def cross_validate(ws: Workspace, run: dict, cfg: dict, hp: dict | None = None, overrides: dict | None = None,
                    exclude_families=(), seeds=None, out_dir=None) -> None:
-    """Fit and predict every (seed, fold) of a run that is not on disk yet."""
-    data = ws.run(run["name"], run["layer"], run["fee_flags"], exclude_families, run.get("label", MAIN_LABEL))
+    """Fit and predict every (seed, fold) of a run that is not on disk yet.
+
+    A run may carry its own ablation settings (T11): exclude_families, drop_token_types,
+    drop_state and overrides.
+    """
+    overrides = overrides or run.get("overrides")
+    data = ws.run(run["name"], run["layer"], run["fee_flags"], exclude_families or run.get("exclude_families", ()),
+                  run.get("label", MAIN_LABEL), run.get("drop_token_types", ()), run.get("drop_state", ()))
     hp = hp or tuned(run["layer"], cfg)
     out_dir = out_dir or ARTIFACTS / run["name"]
     out_dir.mkdir(parents=True, exist_ok=True)
