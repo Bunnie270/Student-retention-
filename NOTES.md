@@ -689,3 +689,40 @@ the real layer (figure). EBM over-states low risks.
   cells), because ECE cannot go below zero.
 - The data caveats of T7/T10 still apply (Seq marks derived from final results; the semester-2
   exit rule; simulated semesters 3-6).
+
+---
+
+## T11 follow-up: time-context ablations on the two-semester label (2026-12-04)
+
+**Why** The user's emphasis is progression and time context. T11 only covered the main label,
+where removing the residual (and with it the transformer) cost under 0.001 AUROC. The
+two-semester label is where time context should matter most.
+
+**Done**
+- `configs/ablations.yaml`: `horizon_bases` (`real_flags_h`, `real_noflags_h`, `semi_flags_h`)
+  and `horizon_ablations` (`no_residual`, `no_state_token`). 6 runs, 150 fits, no errors.
+- `results/ablation_table.csv` now has 24 cells (20 trained, 1 reused, 3 not applicable).
+
+**Key numbers (AUROC, ablated minus full, pooled; 95% bootstrap interval over students)**
+
+| base (full AUROC) | no residual | no state token |
+|---|---|---|
+| real, flags, two-semester (0.9037) | -0.0009 [-0.0021, +0.0003] | 0.0000 [-0.0001, +0.0001] |
+| real, no flags, two-semester (0.8920) | -0.0011 [-0.0023, +0.0001] | 0.0000 [-0.0002, +0.0001] |
+| semi, two-semester (0.9577), method demonstration | -0.0018 [-0.0027, -0.0011] | -0.0001 [-0.0003, +0.0003] |
+
+AUPRC falls by 0.004 to 0.005 without the residual in all three; nothing moves without the
+state token.
+
+**Reading**
+- The transformer over terms adds at most 0.002 AUROC on the two-semester label (only the
+  semi-layer difference excludes zero), and the cumulative-state token adds nothing measurable.
+- So the progression signal that makes later semesters more predictable (T12) is carried by the
+  additive parts: the cumulative / persistence / recovery features and the current-term event
+  tokens. It is not evidence for the sequence model.
+- For the thesis: the defensible claim is "an additive, explainable head over history features
+  matches the black-box models", not "the transformer captures temporal patterns".
+
+**Open issues**
+- Possible reasons, untested: the history features already summarise the trajectory; the real
+  layer has only two semesters; the semi layer was simulated from simple rules.

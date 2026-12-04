@@ -4,6 +4,13 @@ bases:                        # hard rule 3: layers separately; hard rule 4: rea
   - real_flags
   - real_noflags
   - semi_flags
+# The two-semester label (dropout by the end of semester k + 2) is where time context should
+# matter most, so the two ablations that remove it are repeated there.
+horizon_bases:
+  - real_flags_h
+  - real_noflags_h
+  - semi_flags_h
+horizon_ablations: [no_residual, no_state_token]
 ablations:
   - name: no_momentum
     removes: the momentum features

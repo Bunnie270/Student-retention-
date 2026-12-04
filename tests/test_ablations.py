@@ -46,18 +46,21 @@ def test_config_names_exist(cfgs):
 
 def test_plan(cfgs):
     plan = pd.DataFrame(A.plan(*cfgs))
-    assert len(plan) == 18 and not plan.duplicated(["base", "ablation"]).any()
+    assert len(plan) == 24 and not plan.duplicated(["base", "ablation"]).any()
     status = plan.set_index(["base", "ablation"])["status"]
     assert (status.loc["semi_flags"] == "run").all()                         # all six in the semi layer
     assert status["real_flags", "no_non_academic"] == status["real_noflags", "no_non_academic"] == "not_applicable"
     assert status["real_flags", "no_fee_flags"] == "reuse" and status["real_noflags", "no_fee_flags"] == "not_applicable"
-    assert (status == "run").sum() == 14
+    assert (status == "run").sum() == 20
     runs = [e["run"] for e in A.plan(*cfgs) if e["status"] == "run"]
-    assert len({r["name"] for r in runs}) == 14
+    assert len({r["name"] for r in runs}) == 20
+    for base in cfgs[0]["horizon_bases"]:                                    # two-semester label: time context only
+        assert set(status.loc[base].index) == {"no_residual", "no_state_token"} and (status.loc[base] == "run").all()
     bases = {r["name"]: r for r in cfgs[1]["runs"]}
     for e in A.plan(*cfgs):
         if e["status"] == "run":                                             # same layer and label as the base
-            assert e["run"]["layer"] == bases[e["base"]]["layer"] and "label" not in e["run"]
+            assert e["run"]["layer"] == bases[e["base"]]["layer"]
+            assert e["run"].get("label") == bases[e["base"]].get("label")
     reused = next(e for e in A.plan(*cfgs) if e["status"] == "reuse")
     assert reused["run"] == bases["real_noflags"]
 

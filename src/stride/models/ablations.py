@@ -45,9 +45,10 @@ def plan(cfg: dict, stride_cfg: dict) -> list[dict]:
     """One entry per (base run, ablation). status: run / reuse (trained already) / not_applicable."""
     bases = {r["name"]: r for r in stride_cfg["runs"]}
     out = []
-    for base_name in cfg["bases"]:
+    on_horizon = [a for a in cfg["ablations"] if a["name"] in cfg.get("horizon_ablations", [])]
+    for base_name in cfg["bases"] + cfg.get("horizon_bases", []):
         base = bases[base_name]
-        for a in cfg["ablations"]:
+        for a in (cfg["ablations"] if base_name in cfg["bases"] else on_horizon):
             entry = dict(base=base_name, ablation=a["name"], layer=base["layer"], removes=a["removes"])
             run = {**base, "name": f"{base_name}__{a['name']}", **{k: a[k] for k in SETTINGS if k in a}}
             if "fee_flags" in a:
