@@ -1,0 +1,19 @@
+# T12 accuracy evaluation on the cross-validated (out-of-fold) predictions.
+models: [stride, logreg, ebm, catboost]
+reference_model: stride         # differences are reported as reference minus each other model
+capacity: [0.10, 0.20]          # share of students flagged at each checkpoint (intervention capacity)
+ece_bins: 10                    # equal-size bins of the predicted risk
+bootstrap:                      # 95% intervals, resampling students with replacement
+  n: 1000
+  seed: 7
+# Sensitivity runs: every model retrained and evaluated without these students, main label only.
+# (The third sensitivity run, without the real fee flags, is the *_noflags runs of T7 and T10.)
+sensitivity:
+  label: y_dropout
+  variants:
+    - {name: no_forced, exclude_students: forced}                           # hard rule 5
+    - {name: no_curricular_missing, exclude_students: curricular_missing}
+  runs:
+    - {layer: real, fee_flags: true}
+    - {layer: real, fee_flags: false}
+    - {layer: semi, fee_flags: true}

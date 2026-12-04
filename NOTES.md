@@ -601,3 +601,91 @@ which would need hazards for semesters whose features a checkpoint cannot see.
 - Ablations use the main label only; on the two-semester label the fee flags were worth 0.012.
 - Intervals are for the seed-averaged prediction and do not include retraining variance beyond
   the 5 seeds (seed sd of the difference is in the table).
+
+---
+
+## T12: accuracy at every checkpoint (2026-12-04)
+
+**Done**
+- `src/stride/eval/metrics.py` (pure metric functions), `src/stride/eval/accuracy.py`,
+  `configs/evaluation.yaml`, `tests/test_accuracy.py`. `train.py`: a run can exclude students
+  (`exclude_students: forced`).
+- Input: the out-of-fold predictions of STRIDE and the three comparison models. The holdout is
+  NOT used (see open issues).
+- Metrics per (semester, checkpoint) and pooled: AUROC, AUPRC, Brier, ECE (10 equal-size bins),
+  recall with the top 10% / 20% of each checkpoint flagged. Survival metrics per checkpoint type
+  on the main label: time-dependent C-index and integrated Brier score. AUROC, AUPRC, ECE and
+  the C-index use fast implementations that are tested against scikit-learn / scikit-survival;
+  the integrated Brier score is scikit-survival's.
+- Survival view: within a layer, S(k) is the product of (1 - hazard) over the semesters so far,
+  each hazard predicted at that semester's checkpoint, so the curve is updated every semester.
+  Students who do not drop out inside the layer are censored just after its last semester.
+- Intervals: 95% percentile bootstrap over students, 1,000 resamples, the same resamples for
+  every model, so STRIDE-minus-model differences have intervals (`accuracy_differences_*.csv`).
+- Sensitivity runs (main label; all four models retrained): without `forced = 1` students,
+  without `curricular_missing` students. The fee-flag sensitivity is the existing no-flags runs.
+- Outputs: `results/accuracy_{real,semi}.csv`, `results/accuracy_differences_{real,semi}.csv`,
+  `results/calibration_bins.csv`, `results/sensitivity_cv_predictions.csv`,
+  `results/figures/reliability_{real,semi}.png`.
+- The run was interrupted twice by the laptop sleeping (battery, then idle); it resumed with no
+  loss. Full suite: 197 passed, 1 skipped (the ablation table, still being extended).
+
+**Key numbers, real layer (with fee flags; 95% intervals)**
+
+| scope | metric | STRIDE | logreg | EBM | CatBoost |
+|---|---|---|---|---|---|
+| sem 1 exam (headline, 176 events) | AUROC | 0.960 [0.949, 0.969] | 0.961 | 0.957 | 0.969 [0.957, 0.980] |
+| | AUPRC | 0.517 [0.448, 0.593] | 0.541 | 0.556 | 0.697 [0.631, 0.763] |
+| | recall, top 10% | 0.801 | 0.835 | 0.841 | 0.875 |
+| | recall, top 20% | 0.983 | 0.972 | 0.955 | 0.977 |
+| pooled, main label | AUROC | 0.979 [0.976, 0.982] | 0.978 | 0.971 | 0.982 |
+| pooled, two-semester label | AUROC | 0.904 [0.893, 0.915] | 0.906 | 0.890 | 0.882 |
+| | AUPRC | 0.805 | 0.807 | 0.779 | 0.754 |
+
+STRIDE minus model, pooled, real layer:
+- main label AUROC: logreg +0.001 [-0.000, +0.003]; EBM +0.008 [+0.005, +0.011];
+  CatBoost -0.003 [-0.005, +0.000]. AUPRC vs CatBoost -0.051 [-0.072, -0.027].
+- two-semester AUROC: logreg -0.002 [-0.006, +0.002]; EBM +0.013 [+0.007, +0.020];
+  CatBoost +0.022 [+0.015, +0.029].
+- At the headline checkpoint without fee flags STRIDE is unchanged (AUROC 0.960, AUPRC 0.502).
+
+**Progression across semesters (AUROC, STRIDE / logreg / EBM / CatBoost)**
+- Main label, exam checkpoint: sem 1 0.960 / 0.961 / 0.957 / 0.969; sem 2 0.988 / 0.991 /
+  0.984 / 0.993; semi layer (method demonstration) sem 3 0.990 / 0.987 / 0.986 / 0.994;
+  sem 4 0.993 / 0.992 / 0.988 / 0.995; sem 5 0.995 / 0.994 / 0.989 / 0.995; sem 6 0.998 /
+  0.998 / 0.995 / 0.997.
+- Two-semester label, seq1 checkpoint: sem 1 0.899 / 0.896 / 0.882 / 0.870; sem 2 0.905 /
+  0.908 / 0.893 / 0.887; sem 3 0.927 / 0.923 / 0.906 / 0.924; sem 4 0.924 / 0.922 / 0.880 /
+  0.914; sem 5 0.977 / 0.971 / 0.950 / 0.968; sem 6 1.000 / 0.994 / 0.976 / 0.992.
+- Within a semester STRIDE's edge over logistic regression is largest at Seq1 and gone by the
+  exam: sem 1 +0.008 [+0.003, +0.015] at seq1, -0.001 at the exam; sem 3 +0.007
+  [+0.001, +0.013] at seq1.
+- Survival, real layer: C-index 0.975 (seq1) to 0.978 (exam) for STRIDE; CatBoost 0.975 to
+  0.985. Semi layer: STRIDE 0.982 to 0.992; CatBoost 0.985 to 0.994.
+
+**Calibration** ECE pooled, real: STRIDE 0.008, logreg 0.009, EBM 0.022, CatBoost 0.004;
+two-semester label 0.015 / 0.014 / 0.040 / 0.042. STRIDE under-predicts in the mid-risk bins of
+the real layer (figure). EBM over-states low risks.
+
+**Sensitivity (AUROC, STRIDE; other models move the same way)**
+- Real pooled 0.979; without forced 0.978; without curricular-missing 0.979.
+  Headline 0.960; 0.957; 0.958. Neither group has dropouts in semesters 1-2, so removing them
+  only removes students who stayed.
+- Semi pooled 0.991; without forced 0.994 (1,440 of 1,851 events left); without
+  curricular-missing 0.992.
+
+**Reading**
+- In the real layer on the main label, STRIDE equals logistic regression, beats EBM and is a
+  little behind CatBoost, most clearly on AUPRC at the headline checkpoint.
+- On the two-semester label STRIDE and logistic regression lead, and CatBoost is clearly worse.
+- Accuracy rises with every semester and with every checkpoint inside a semester for all models.
+- Results are robust to the fee flags and to both exclusions.
+
+**Open issues**
+- The 20% holdout is still untouched. Proposal: spend it once at the end, after T13-T22 can no
+  longer change a model.
+- Sensitivity runs cover the main label only.
+- ECE near zero: its percentile interval can sit just above the point value (5 semi-layer
+  cells), because ECE cannot go below zero.
+- The data caveats of T7/T10 still apply (Seq marks derived from final results; the semester-2
+  exit rule; simulated semesters 3-6).

@@ -94,8 +94,10 @@ class Workspace:
         self.dataset = TokenDataset(build_token_store(ds, keys), keys)
 
     def run(self, name: str, layer: str, fee_flags: bool = True, exclude_families=(),
-            label: str = MAIN_LABEL, drop_token_types=(), drop_state=()) -> RunData:
+            label: str = MAIN_LABEL, drop_token_types=(), drop_state=(), exclude_students=None) -> RunData:
         keep = self.table["layer"] == layer
+        if exclude_students:                                          # T12 sensitivity: e.g. "forced"
+            keep &= self.table[exclude_students] == 0
         if label == HORIZON_LABEL:
             keep &= self.table[HORIZON_LABEL].notna()                 # window observed
         position = np.flatnonzero(keep.to_numpy())
@@ -281,7 +283,8 @@ def cross_validate(ws: Workspace, run: dict, cfg: dict, hp: dict | None = None, 
     """
     overrides = overrides or run.get("overrides")
     data = ws.run(run["name"], run["layer"], run["fee_flags"], exclude_families or run.get("exclude_families", ()),
-                  run.get("label", MAIN_LABEL), run.get("drop_token_types", ()), run.get("drop_state", ()))
+                  run.get("label", MAIN_LABEL), run.get("drop_token_types", ()), run.get("drop_state", ()),
+                  run.get("exclude_students"))
     hp = hp or tuned(run["layer"], cfg)
     out_dir = out_dir or ARTIFACTS / run["name"]
     out_dir.mkdir(parents=True, exist_ok=True)
