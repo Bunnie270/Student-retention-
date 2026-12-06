@@ -68,13 +68,14 @@ def load_model(path, n_causes: int):
     return model.eval(), saved["prep"]
 
 
-def compute(ws: T.Workspace, name: str, seeds=None, artifacts=None, out_dir=None) -> dict:
+def compute(ws: T.Workspace, name: str, seeds=None, artifacts=None, out_dir=None, base: str | None = None) -> dict:
     """Seed-averaged out-of-fold contributions of a run.
 
     Returns (and saves) parts [N, len(PARTS), K], features [N, F, K], the feature names and the
-    row keys, for the N development rows of the run.
+    row keys, for the N development rows of the run. `base`: the T10 run whose rows and label a
+    variant run (models saved under `name`) shares.
     """
-    run, data = run_data(ws, name)
+    run, data = run_data(ws, base or name)
     seeds = seeds if seeds is not None else T.load_config()["train"]["seeds"]
     artifacts = artifacts or T.ARTIFACTS / name
     dev = np.flatnonzero(data.fold != HOLDOUT_FOLD)

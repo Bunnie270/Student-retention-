@@ -4,3 +4,9 @@ runs: [real_flags, real_noflags, semi_flags, real_flags_h, real_noflags_h, semi_
 # contribution (intercept excluded) is above this value.
 incomplete_threshold: 0.25
 capacity: 0.10                  # "flagged" = top share by risk at a checkpoint, as in T12
+# T18 follow-up: does a stronger residual penalty remove the incomplete explanations, and at what cost?
+# The tuned value (configs/stride_best_real.yaml) is 0.0025; the no-residual runs of T11 are the limit.
+residual_penalty:
+  bases: [real_flags, real_flags_h]
+  values: [0.025, 0.25, 2.5]
+  bootstrap: {n: 500, seed: 7}

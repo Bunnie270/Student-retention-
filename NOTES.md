@@ -1142,3 +1142,52 @@ from Seq1 to the exam.
 - A high share of flagged semester-1 students with an incomplete explanation is a limitation for
   the DSS; options are a stronger residual penalty or showing the flag with a caution.
 - The residual penalty was tuned for likelihood (T10), not for explanation completeness.
+
+---
+
+## T18 follow-up: residual penalty against explanation completeness (2026-12-06)
+
+**Why** T18: in the real layer 47% of flagged predictions were "explanation incomplete". The user
+chose to test whether a stronger residual penalty removes this, and at what cost.
+
+**Done**
+- `src/stride/explain/residual_penalty.py`, settings under `residual_penalty` in
+  `configs/explain.yaml`, `tests/test_residual_penalty.py`. `breakdown.compute` takes a `base`
+  run for variant runs.
+- Real layer, with fee flags, both labels: retrained with `residual_l2` = 0.025, 0.25, 2.5
+  (tuned: 0.0025), everything else unchanged. 150 fits, no errors. Compared with the tuned model
+  (T10) and the no-residual ablation (T11). AUROC differences are paired, 95% bootstrap over
+  students (500).
+- Output: `results/residual_penalty.csv`.
+
+**Key numbers**
+
+| label | residual_l2 | AUROC pooled | AUROC sem 1 exam (change) | mean residual share | incomplete: all | flagged | flagged in sem 1 |
+|---|---|---|---|---|---|---|---|
+| this semester | 0.0025 (tuned) | 0.9791 | 0.9597 | 0.091 | 9.0% | 47.3% | 92.3% |
+| | 0.025 | 0.9787 | 0.9572 (-0.0025 [-0.0039, -0.0010]) | 0.015 | 0% | 0% | 0% |
+| | 0.25 | 0.9784 | 0.9559 (-0.0038 [-0.0056, -0.0020]) | 0.002 | 0% | 0% | 0% |
+| | 2.5 | 0.9784 | 0.9560 (-0.0037 [-0.0056, -0.0019]) | 0.001 | 0% | 0% | 0% |
+| | no residual | 0.9785 | 0.9559 (-0.0038 [-0.0057, -0.0020]) | 0 | 0% | 0% | 0% |
+| two semesters | 0.0025 (tuned) | 0.9037 | 0.9007 | 0.150 | 26.3% | 45.7% | 89.2% |
+| | 0.025 | 0.9034 | 0.9004 (-0.0003 [-0.0012, +0.0007]) | 0.057 | 4.4% | 13.2% | 25.7% |
+| | 0.25 | 0.9029 | 0.8998 (-0.0009 [-0.0028, +0.0007]) | 0.006 | 0% | 0% | 0% |
+| | 2.5 | 0.9029 | 0.8995 (-0.0011 [-0.0032, +0.0006]) | 0.001 | 0% | 0% | 0% |
+| | no residual | 0.9028 | 0.8998 (-0.0009 [-0.0029, +0.0008]) | 0 | 0% | 0% | 0% |
+
+Pooled AUROC changes are at most -0.0009 and their intervals touch or include zero.
+
+**Reading**
+- The tuned penalty, chosen for likelihood only, is too weak for explanations: with it, nine in
+  ten students flagged in semester 1 have an incomplete explanation.
+- A penalty of 0.25 removes every incomplete explanation on both labels. The cost is 0.004 AUROC
+  at the semester-1 exam on the main label (0.960 to 0.956) and nothing measurable on the
+  two-semester label. 0.025 is enough for the main label but leaves 13% of flagged predictions
+  incomplete on the two-semester label.
+- Above 0.25 the model is indistinguishable from one without a residual, i.e. a purely additive
+  model. This agrees with T11: the transformer's contribution is small.
+
+**Open issues (decision pending with the user)**
+- T12-T18 use the tuned model (0.0025). Adopting a stronger penalty as STRIDE's setting means
+  retraining the six main runs and regenerating T12-T18.
+- Only the real layer was tested; the semi layer has almost no incomplete explanations already.
