@@ -1,4 +1,4 @@
-# Windows equivalent of the Makefile:  .\make.ps1 install | install-optional | test
+# Windows equivalent of the Makefile:  .\make.ps1 install | install-optional | test | app
 param([Parameter(Position = 0)][string]$Target = "test")
 $ErrorActionPreference = "Stop"
 $Py = Join-Path $PSScriptRoot ".venv\Scripts\python.exe"
@@ -13,5 +13,6 @@ switch ($Target) {
     }
     "install-optional" { & $Py -m pip install -r (Join-Path $PSScriptRoot "requirements-optional.txt") }
     "test" { & $Py -m pytest; exit $LASTEXITCODE }
-    default { Write-Error "Unknown target '$Target'. Use: venv, install, install-optional, test" }
+    "app" { & $Py -m streamlit run (Join-Path $PSScriptRoot "src\stridepp\main.py") }
+    default { Write-Error "Unknown target '$Target'. Use: venv, install, install-optional, test, app" }
 }

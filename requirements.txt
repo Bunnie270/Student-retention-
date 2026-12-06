@@ -23,6 +23,7 @@ dice-ml>=0.11
 optuna>=3.6
 mlflow>=2.12
 streamlit>=1.35
+pyarrow>=15,<20                 # streamlit tables; newer pyarrow needs NumPy 2
 
 # testing
 pytest>=8.0

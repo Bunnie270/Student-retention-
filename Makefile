@@ -5,7 +5,7 @@ else
 PY := .venv/bin/python
 endif
 
-.PHONY: venv install install-optional test
+.PHONY: venv install install-optional test app
 
 venv:
 	py -3.11 -m venv .venv || python3.11 -m venv .venv
@@ -20,3 +20,6 @@ install-optional:
 
 test:
 	$(PY) -m pytest
+
+app:
+	$(PY) -m streamlit run src/stride/app/main.py

@@ -726,3 +726,97 @@ state token.
 **Open issues**
 - Possible reasons, untested: the history features already summarise the trajectory; the real
   layer has only two semesters; the semi layer was simulated from simple rules.
+
+---
+
+## T13: group fairness metrics per checkpoint (2026-12-06)
+
+**Done**
+- `src/stride/fairness/groups.py`, `configs/fairness.yaml`, `tests/test_fairness_groups.py`.
+- Input: the out-of-fold predictions of the default runs (all four models, both labels, real
+  layer with and without fee flags). Audit attributes are joined here only (hard rule 2; tested).
+- Attributes: gender, international (the same split as nationality: every non-national student
+  is international), special needs, marital (single / other). Reference groups: female,
+  national, no special needs, single. Intersections of gender with the other three.
+- Per group, pooled and per (semester, checkpoint): base rate; flag rate, recall and FNR with
+  the top 10% / 20% of ALL students of each checkpoint flagged; AUROC; ECE (5 bins);
+  calibration gap (mean predicted - observed). Gaps = group minus reference, plus ABROCA.
+- 95% bootstrap intervals over students (1,000). ABROCA noise floor from 200 shuffles of the
+  group labels (`null_mean`, `null_p95`).
+- Small groups: `enough_events = 0` when fewer than 30 students of the group (or of its
+  reference) drop out in the scope; intersection cells below 30 are left out. Counts are per
+  student (`students`, `event_students`); `n` and `events` are rows.
+- Outputs: `results/fairness_groups_{real,semi}.csv`, `results/fairness_gaps_{real,semi}.csv`.
+- First run counted pooled events per row; fixed and rerun (values identical, counts corrected).
+
+**Key numbers: gender, STRIDE, real layer, with fee flags (male minus female)**
+
+| measure | sem 1 exam (66 / 110 dropouts) | semesters 1-2 pooled (270 / 250 students) |
+|---|---|---|
+| AUROC | -0.048 [-0.076, -0.022] (0.928 vs 0.976) | -0.013 [-0.021, -0.006] |
+| flag rate, top 10% | +0.070 [+0.045, +0.090] (14.6% vs 7.6%) | +0.089 [+0.069, +0.107] |
+| FNR, top 10% | +0.094 [-0.018, +0.234] | +0.007 [-0.054, +0.072] |
+| FNR, top 20% | -0.003 [-0.044, +0.043] | -0.006 [-0.021, +0.011] |
+| calibration gap | +0.019 [+0.006, +0.032] | +0.005 [-0.004, +0.015] |
+| ABROCA (null p95) | 0.049 (0.023) | 0.013 (0.008) |
+
+- All models show the semester 1 AUROC gap: logreg -0.045, EBM -0.047, CatBoost -0.026.
+  Without fee flags STRIDE's gap is the same (-0.048 [-0.075, -0.025]).
+- Progression (STRIDE, exam checkpoint, main label): AUROC gap -0.048 in semester 1, -0.011
+  [-0.018, -0.004] in semester 2, then -0.001, -0.001, -0.003, -0.002 in semesters 3-6 (method
+  demonstration), none different from zero.
+- Two-semester label, real pooled: FNR top 10% -0.102 [-0.157, -0.047] (more female dropouts
+  missed); flag rate +0.104; calibration gap -0.036 [-0.056, -0.014] (male risk
+  under-predicted); AUROC gap -0.012 [-0.037, +0.013]. Base rates 36.2% male vs 18.3% female.
+- Marital (other minus single), real pooled: main label AUROC -0.010 [-0.021, +0.001], flag
+  rate +0.087; two-semester label FNR top 10% -0.211 [-0.286, -0.141], AUROC +0.031.
+- International (12 students with a dropout in semesters 1-2) and special needs (6): too few
+  for any statement; rows are marked.
+- Intersections reaching 30 dropouts in the real layer: male & national, male & no special
+  needs, and the gender x marital cells. Largest: male & other, flag rate +0.191 on the main
+  label.
+
+**Reading**
+- Early on the models rank male students less well; the gap closes as history accumulates.
+- Men and non-single students are flagged more, in line with their higher dropout rates. On the
+  current-semester label miss rates do not differ reliably; on the two-semester label a fixed
+  capacity fills with the higher-rate groups, so more female and single dropouts are missed.
+- The fee flags do not drive any of the gaps.
+
+**Open issues**
+- The AUROC gap for men in semester 1 is unexplained here; T15, T16 and T20 look at causes.
+- Small groups cannot be audited with this data.
+
+---
+
+## Upload page: score new students from CSV files (2026-12-06)
+
+**Why** The user asked for CSVs to be added from outside, by drag-and-drop or by selecting local
+files, to score new students with the trained models; built now as the first page of the T23 app.
+
+**Done**
+- `src/stride/app/scoring.py` (no Streamlit code; tested) and `src/stride/app/main.py` (the page).
+  Run with `.\make.ps1 app` or `make app`.
+- Files: `students` and `enrolments` required; `terms`, `fees`, `payments`, `discipline`, `admin`
+  optional. Recognised by their columns. Audit and outcome files are ignored if uploaded.
+- Validation with plain messages: missing files / columns, marks outside 0-20, bad semester or
+  day, duplicates, unknown student ids, unknown category values. Warnings for missing static
+  columns, missing fee flags, missing `final_mark`, gaps in semesters.
+- Scoring "as of" a chosen semester and checkpoint, through the same `visible_data` layer as
+  training. Output per student: risk this semester, risk within two semesters, academic /
+  fee-related split (semesters 3-6), flag against the project cohort's top-10% / top-20% risk
+  thresholds at that checkpoint, breakdown by head part, main driver; CSV download.
+- Models: average of the 25 cross-validation models of the matching T10 run. Without fee flags:
+  `real_noflags` (semesters 1-2) or the T11 run `semi_flags__no_fee_flags` (semesters 3-6, no
+  two-semester risk).
+- Tests (`tests/test_scoring.py`, 22): uploaded copies of project students give exactly the
+  pipeline's features; changing anything dated after the checkpoint leaves scores unchanged;
+  scores agree with the cross-validated predictions; the page runs with the example files.
+- `requirements.txt`: `pyarrow>=15,<20` (Streamlit tables; newer pyarrow needs NumPy 2).
+
+**Open issues**
+- The page needs the trained models under `artifacts/` (not in git).
+- Banner: scores for uploaded data are a demonstration and are not validated. T23's
+  "synthetic data only" is kept in that sense.
+- Semesters 3-6 are scored by models trained on simulated semesters.
+- A missing `final_mark` is not imputed.
