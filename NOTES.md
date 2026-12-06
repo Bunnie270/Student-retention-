@@ -883,3 +883,57 @@ International (12 dropouts) and special needs (6): too few; rows are marked.
 - Intervals treat the flags as fixed; they do not include the uncertainty of the capacity
   thresholds.
 - "Warning" counts checkpoints, not days.
+
+---
+
+## T15: cumulative disadvantage test (2026-12-06)
+
+**Done**
+- `src/stride/fairness/disadvantage.py`, `tests/test_fairness_disadvantage.py`, settings under
+  `disadvantage` in `configs/fairness.yaml`. No training.
+- At each checkpoint students are stratified and the group gap (group minus reference) is the
+  student-weighted average of the within-stratum differences. Adjustments: none; current-term
+  mean mark so far (10 bands, plus "no mark yet"); current term x past average (5 x 5 bands).
+- Computed for the predicted risk of each model, for the observed dropout rate, and for their
+  difference (`<model>_minus_observed`). Per semester, plus the trend per semester within a
+  layer. 95% bootstrap over students (1,000); strata fixed.
+- Outputs: `results/cumulative_disadvantage_{real,semi}.csv`.
+
+**Key numbers: gender (male minus female), STRIDE, with fee flags, at equal current-term marks**
+
+| label | source | sem 1 | sem 2 | trend (real) | sem 3 | sem 4 | sem 5 | sem 6 | trend (semi) |
+|---|---|---|---|---|---|---|---|---|---|
+| this semester | predicted risk | -0.004 | +0.010 | +0.014 [+0.005, +0.023] | +0.019 | +0.024 | +0.006 | +0.006 | -0.006 [-0.011, -0.000] |
+| | observed rate | -0.028 | +0.015 | +0.042 [+0.025, +0.063] | +0.011 | +0.020 | +0.008 | +0.003 | -0.004 [-0.011, +0.003] |
+| | risk minus observed | +0.024 [+0.013, +0.035] | -0.005 | -0.028 [-0.045, -0.013] | +0.008 | +0.004 | -0.002 | +0.003 | -0.002 [-0.006, +0.002] |
+| two semesters | predicted risk | +0.019 | +0.031 | +0.012 [+0.003, +0.022] | +0.031 | +0.028 | +0.031 | +0.015 | -0.004 [-0.012, +0.002] |
+| | observed rate | +0.051 | +0.062 | +0.011 [-0.010, +0.031] | +0.040 | +0.033 | +0.037 | +0.015 | -0.007 [-0.017, +0.003] |
+| | risk minus observed | -0.032 [-0.057, -0.012] | -0.031 [-0.055, -0.008] | +0.002 [-0.016, +0.020] | -0.008 | -0.006 | -0.005 | 0.000 | +0.002 [-0.004, +0.009] |
+
+- Unadjusted gap in predicted risk (this semester): +0.025 in semester 1, +0.104 in semester 2,
+  +0.086 in semester 3, falling to +0.015 in semester 6. Most of the plain gap is explained by
+  current-term marks.
+- Adding the past average changes little (trend in the real layer +0.014 [+0.004, +0.023] on
+  the main label; +0.004 [-0.003, +0.012] on the two-semester label).
+- All four models show the same semester-1 excess on the main label (+0.017 to +0.024) and none
+  in semester 2. Without fee flags STRIDE is unchanged.
+- Marital (other minus single), STRIDE, equal current-term marks: main label +0.008 and +0.012
+  in semesters 1-2 (intervals include zero); two-semester label +0.075 and +0.083, matching the
+  observed +0.064 and +0.085; no trend; risk minus observed not different from zero.
+- International (94 students) and special needs (42): marked as too small.
+
+**Reading**
+- At equal current-term marks the gender gap in predicted risk is small (at most about 3
+  percentage points) and follows the gap in observed dropout.
+- In the real layer the gap for men does widen from semester 1 to 2 (+1.4 points), but the
+  observed gap widens by more (+4.2 points): the model is tracking outcomes, not adding to them.
+- The one place the model over-states men's risk relative to outcomes is semester 1 (+2.4
+  points at equal marks), where men with the same marks drop out less often than women; it is
+  gone by semester 2. On the two-semester label the model under-states men's risk by 3 points.
+- In semesters 3-6 (method demonstration) the gap narrows and the model adds nothing.
+- No evidence of cumulative disadvantage created by the model.
+
+**Open issues**
+- The risk set changes over semesters, so trends mix model behaviour with who is still enrolled.
+- Two real semesters give a two-point trend only.
+- The user wants to revisit T14 (detection delay) later; nothing changed there yet.

@@ -20,3 +20,8 @@ bootstrap:                      # 95% intervals, resampling students
 permutation:                    # ABROCA noise floor: group labels shuffled among students
   n: 200
   seed: 7
+# T15 cumulative disadvantage: group gap in predicted risk at equal current-term performance
+disadvantage:
+  current_bins: 10              # bands of the current-term mean mark so far, within a checkpoint
+  joint_bins: 5                 # bands per variable when the past average (CGPA) is added
+  min_students: 100             # a group with fewer students in the layer is marked as too small
