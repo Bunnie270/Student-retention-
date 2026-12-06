@@ -1,0 +1,22 @@
+# T13 group fairness metrics on the cross-validated predictions (default runs of T12).
+# Audit attributes are joined here only; they are never model inputs (hard rule 2).
+models: [stride, logreg, ebm, catboost]
+capacity: [0.10, 0.20]          # share of students flagged at each checkpoint, chosen over ALL students
+ece_bins: 5                     # fewer bins than T12: groups are small
+min_events: 30                  # a group with fewer dropouts in a scope is marked as too small; an
+                                # intersection is reported only if at least two of its cells reach it
+attributes:                     # the first level is the reference group
+  - {name: gender, levels: [female, male]}
+  - {name: international, levels: [national, international]}     # same split as nationality in this data
+  - {name: special_needs, levels: ["no", "yes"]}
+  - {name: marital, levels: [single, other]}
+intersections:
+  - [gender, international]
+  - [gender, special_needs]
+  - [gender, marital]
+bootstrap:                      # 95% intervals, resampling students
+  n: 1000
+  seed: 7
+permutation:                    # ABROCA noise floor: group labels shuffled among students
+  n: 200
+  seed: 7
