@@ -28,6 +28,11 @@ train:                        # T10
     hidden: 16
     residual_l2: 0.01
     epochs: 8
+  # Applied on top of the searched settings. residual_l2: the search (likelihood only) chose 0.0025,
+  # which left 47% of flagged real-layer predictions with an incomplete explanation; 0.25 removes
+  # them for 0.004 AUROC at the semester-1 exam (T18 follow-up, results/residual_penalty.csv).
+  overrides:
+    residual_l2: 0.25
 search:                       # light Optuna search (<= 30 trials in total), on one validation fold
   tune_fold: 0
   n_trials: {real: 20, semi: 10}

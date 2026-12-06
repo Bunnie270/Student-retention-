@@ -1191,3 +1191,24 @@ Pooled AUROC changes are at most -0.0009 and their intervals touch or include ze
 - T12-T18 use the tuned model (0.0025). Adopting a stronger penalty as STRIDE's setting means
   retraining the six main runs and regenerating T12-T18.
 - Only the real layer was tested; the semi layer has almost no incomplete explanations already.
+
+---
+
+## Adopted setting: residual_l2 = 0.25 (decided by the user, 2026-12-06) — regeneration IN PROGRESS
+
+**Why** T18 follow-up: with the searched penalty (0.0025) 47% of flagged real-layer predictions
+had an incomplete explanation; 0.25 removes them for 0.004 AUROC at the semester-1 exam.
+
+**Done so far**
+- `configs/stride.yaml`: `train.overrides: {residual_l2: 0.25}`; `train.tuned()` = searched
+  settings (`train.searched()`, the Optuna result files are unchanged) plus the overrides.
+- Everything produced with the searched penalty is kept: result files moved to
+  `results/l2_tuned/`, models to `artifacts/stride_l2_tuned/` (with `explain_l2_tuned/`,
+  `sensitivity_l2_tuned/`). The NOTES entries for T10-T18 above describe those results.
+- `residual_penalty.py` reads and writes its experiment under `artifacts/stride_l2_tuned/`.
+- Regeneration queue started 2026-12-06 17:55 (`artifacts/regen.log`, steps recorded in
+  `artifacts/regen_done.txt`): T10 main runs, T12, T13, T14, T15, T18, T17, T11 (20 runs), T16.
+
+**Open issues**
+- Until the queue finishes, `results/` holds a mix; the "saved results" tests can fail.
+- A before/after comparison and updated key numbers are to be added here when it is done.

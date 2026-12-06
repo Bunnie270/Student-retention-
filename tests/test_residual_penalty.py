@@ -31,9 +31,10 @@ def test_saved_table():
         assert g["residual_share_mean"].is_monotonic_decreasing          # a stronger penalty shrinks the residual
         assert (g["d_auroc_lo"] <= g["d_auroc"]).all() and (g["d_auroc"] <= g["d_auroc_hi"]).all()
     # the tuned rows repeat T18 and T10
-    summary = pd.read_csv(RESULTS_DIR / "explanation_summary.csv")
+    old = RESULTS_DIR / "l2_tuned"                                       # results with the searched penalty
+    summary = pd.read_csv(old / "explanation_summary.csv")
     t18 = summary[(summary["run"] == "real_flags") & (summary["scope"] == "pooled")].iloc[0]
     mine = t[(t["base"] == "real_flags") & (t["variant"] == "tuned")].iloc[0]
     assert mine["incomplete"] == pytest.approx(t18["incomplete_share"], abs=1e-4)
-    t10 = pd.read_csv(RESULTS_DIR / "stride_cv_summary.csv")
+    t10 = pd.read_csv(old / "stride_cv_summary.csv")
     assert mine["auroc"] == pytest.approx(t10[(t10["run"] == "real_flags") & (t10["checkpoint"] == "all")]["auroc"].iloc[0], abs=2e-4)

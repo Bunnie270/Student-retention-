@@ -208,13 +208,18 @@ def fit(data: RunData, train: np.ndarray, hp: dict, cfg: dict, seed: int, valid:
     return model, prep, tab, pd.DataFrame(history)
 
 
-def tuned(layer: str, cfg: dict) -> dict:
-    """Tuned settings of a layer if the search has been run, else the config defaults."""
+def searched(layer: str, cfg: dict) -> dict:
+    """Settings found by the search for a layer if it has been run, else the config defaults."""
     path = CONFIGS_DIR / f"stride_best_{layer}.yaml"
     if path.exists():
         with open(path) as f:
             return yaml.safe_load(f)["hyperparameters"]
     return dict(cfg["train"]["defaults"])
+
+
+def tuned(layer: str, cfg: dict) -> dict:
+    """The settings STRIDE is trained with: the searched ones, then `train.overrides` of the config."""
+    return {**searched(layer, cfg), **(cfg["train"].get("overrides") or {})}
 
 
 # ------------------------------------------------------------------------------- search

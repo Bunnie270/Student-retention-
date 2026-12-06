@@ -16,6 +16,10 @@ predictions).
     python -m stride.explain.residual_penalty train | evaluate | all
 
 Output: results/residual_penalty.csv
+
+This experiment led to residual_l2 = 0.25 being adopted (configs/stride.yaml: train.overrides).
+Its models, including the searched-setting baseline, live in artifacts/stride_l2_tuned/ so that
+they are not confused with the adopted models in artifacts/stride/.
 """
 from __future__ import annotations
 
@@ -25,7 +29,7 @@ import logging
 import numpy as np
 import pandas as pd
 
-from stride import RESULTS_DIR
+from stride import RESULTS_DIR, ROOT
 from stride.data.checkpoints import MAIN_CHECKPOINT
 from stride.eval import accuracy as A
 from stride.eval import metrics as M
@@ -34,11 +38,13 @@ from stride.models import train as T
 from stride.models.ablations import bootstrap_delta_auroc
 
 log = logging.getLogger(__name__)
+MODELS = ROOT / "artifacts" / "stride_l2_tuned"                    # models of this experiment
+EXPLAINED = ROOT / "artifacts" / "explain_l2_tuned"                # their breakdowns
 
 
 def variants(base: str, cfg: dict) -> list[tuple[str, str, float]]:
     """(variant label, run name, residual_l2) from the weakest to the strongest penalty."""
-    tuned = T.tuned("real", T.load_config())["residual_l2"]
+    tuned = T.searched("real", T.load_config())["residual_l2"]         # the value the search chose
     out = [("tuned", base, tuned)]
     out += [(f"l2_{v}", f"{base}__l2_{v}", v) for v in cfg["residual_penalty"]["values"]]
     return out + [("no_residual", f"{base}__no_residual", np.inf)]
@@ -50,10 +56,11 @@ def train(cfg: dict) -> None:
     for base in cfg["residual_penalty"]["bases"]:
         run = next(r for r in stride_cfg["runs"] if r["name"] == base)
         for label, name, value in variants(base, cfg):
-            if label.startswith("l2_"):
-                T.cross_validate(ws, {**run, "name": name}, stride_cfg, hp={**T.tuned(run["layer"], stride_cfg), "residual_l2": value})
-            if label != "tuned":                                            # the tuned breakdown exists from T18
-                X.compute(ws, name, base=base)
+            hp = {**T.searched(run["layer"], stride_cfg), "residual_l2": 0.0 if label == "no_residual" else value}
+            overrides = {"use_residual": False} if label == "no_residual" else None
+            T.cross_validate(ws, {**run, "name": name}, stride_cfg, hp=hp, overrides=overrides, out_dir=MODELS / name)
+            if not (EXPLAINED / f"{name}.npz").exists():
+                X.compute(ws, name, base=base, artifacts=MODELS / name, out_dir=EXPLAINED)
 
 
 def evaluate(cfg: dict) -> pd.DataFrame:
@@ -65,8 +72,8 @@ def evaluate(cfg: dict) -> pd.DataFrame:
         label = run.get("label", T.MAIN_LABEL)
         reference = None
         for variant, name, value in variants(base, cfg):
-            pred = T.collect_run(name, run["layer"], label=label).sort_values(A.ID).reset_index(drop=True)
-            parts = X.add_flags(X.parts_table(name, X.load(name), cfg["incomplete_threshold"]), cfg["capacity"])
+            pred = T.collect_run(name, run["layer"], out_dir=MODELS / name, label=label).sort_values(A.ID).reset_index(drop=True)
+            parts = X.add_flags(X.parts_table(name, X.load(name, EXPLAINED), cfg["incomplete_threshold"]), cfg["capacity"])
             reference = pred if reference is None else reference
             assert (pred[A.ID].to_numpy() == reference[A.ID].to_numpy()).all()
             headline = ((pred["sem_in_programme"] == sem) & (pred["checkpoint"] == ck)).to_numpy()
