@@ -997,3 +997,74 @@ Positives: 1,225 male, 94 international, 399 not single, 42 special needs.
   share of risk coming from static features by group.
 - In the real layer the encoder never sees the fee flags, so the two real-layer representations
   differ only through training.
+
+---
+
+## T17: discipline bias test (2026-12-06; semi layer, method demonstration)
+
+**Done**
+- `src/stride/fairness/discipline_bias.py`, `tests/test_fairness_discipline_bias.py`, settings
+  under `discipline_bias` in `configs/fairness.yaml`. `train.py`: `Workspace(ds)` accepts
+  another dataset. The simulator itself was not changed (the user approved running it).
+- `simulate_semi.py --seed 7 --discipline-bias-male 1.0 | 1.5`, written to
+  `artifacts/discipline_bias/` (not in git; `generate` recreates it). Checked: the control equals
+  the project's semi layer file for file; the bias changes only `discipline.csv` and
+  `true_conduct.csv`. So the project's predictions are the control.
+- All four models retrained on the biased layer, same folds (STRIDE 25 fits, run
+  `semi_flags__bias_1.5`). Accuracy unchanged (pooled AUROC STRIDE 0.991, logreg 0.989,
+  EBM 0.986, CatBoost 0.993).
+- Outputs: `results/discipline_bias_sanctions.csv`, `discipline_bias_risk.csv`,
+  `discipline_bias_affected_rows.csv`, `discipline_bias_predictions.csv`.
+
+**1. Sanctions (male / female ratio, 1,217 male and 2,557 female students in semesters 3-6)**
+
+| measure | control | bias 1.5 |
+|---|---|---|
+| sanctions per true incident | 0.98 [0.87, 1.11] | 1.55 [1.44, 1.69] |
+| sanctions per student-semester (observable without true conduct) | 0.95 [0.79, 1.13] | 1.51 [1.27, 1.78] |
+| true incidents per student-semester | 0.98 [0.84, 1.12] | 0.98 [0.84, 1.12] |
+
+Recording rate per incident: male 0.495 (control) and 0.787 (bias); female 0.508 in both.
+
+**2. Gender gaps in predicted risk (male minus female, pooled over semesters 3-6), STRIDE**
+
+| gap | control | bias 1.5 | change (paired) |
+|---|---|---|---|
+| mean risk | +0.0476 | +0.0482 | +0.0006 [+0.0003, +0.0009] |
+| risk at equal current-term marks | +0.0142 | +0.0147 | +0.0005 [+0.0003, +0.0007] |
+| flag rate, 10% capacity | +0.0669 | +0.0672 | +0.0003 [-0.0009, +0.0015] |
+| false-alarm rate (never drop out) | +0.0267 | +0.0266 | -0.0001 [-0.0012, +0.0011] |
+| AUROC | -0.0013 | -0.0013 | 0.0000 [-0.0001, +0.0001] |
+
+- Other models: mean-risk change logreg +0.0004 [+0.0001, +0.0007], EBM +0.0002
+  [-0.0003, +0.0008], CatBoost +0.0008 [-0.0001, +0.0018]. Logreg's flag-rate gap rises by
+  +0.0024 [+0.0004, +0.0042]; no other flag or false-alarm change excludes zero.
+- By semester (STRIDE, risk at equal marks): +0.0008, +0.0005, +0.0004, +0.0001 in semesters 3-6.
+
+**3. The affected students** (male rows whose sanction record is larger under the bias: 460 rows,
+78 students; mean control risk about 0.128)
+
+| model | mean change in predicted risk |
+|---|---|
+| STRIDE | +0.0122 [+0.0070, +0.0196] |
+| logreg | +0.0125 [+0.0077, +0.0187] |
+| EBM | +0.0063 [+0.0024, +0.0115] |
+| CatBoost | +0.0023 [-0.0027, +0.0081] |
+
+All other rows (31,565): change below 0.0003 in absolute value for every model.
+
+**Reading**
+- The audit detects the bias in the data clearly: at equal true conduct a male student's incident
+  is 1.55 times as likely to be recorded, and the observable sanction rate shows the same 1.5.
+- The bias reaches the predictions, but weakly. Cohort gender gaps move by 0.05 percentage
+  points, detectable only because the comparison is paired. For the 78 male students who carry
+  an extra sanction, STRIDE and logistic regression raise the risk by 1.2 points on a base of
+  12.8 (about a tenth); CatBoost barely reacts.
+- Reason: sanctions are a weak predictor next to marks and fees, and few students have any.
+  The data audit is therefore the sensitive instrument; the risk-gap audit alone would not have
+  caught this bias.
+
+**Open issues**
+- One bias level (1.5) and one seed of the simulator.
+- True conduct exists only in simulation; in real data only the observable ratio is available,
+  and it cannot separate biased recording from different behaviour.

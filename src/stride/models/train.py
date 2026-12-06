@@ -87,8 +87,8 @@ class RunData:
 class Workspace:
     """The modelling table and one token dataset over all of its rows, built once."""
 
-    def __init__(self):
-        ds = load_dataset()
+    def __init__(self, ds=None):
+        ds = ds or load_dataset()                 # another dataset: e.g. the T17 biased semi layer
         self.table = modelling_table(ds)
         keys = self.table[KEY_COLUMNS]
         self.dataset = TokenDataset(build_token_store(ds, keys), keys)

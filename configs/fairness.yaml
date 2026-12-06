@@ -38,3 +38,12 @@ proxy:
   representation_runs:
     real: {with_fee: real_flags, without_fee: real_noflags}
     semi: {with_fee: semi_flags, without_fee: semi_flags__no_non_academic}
+# T17 discipline bias test: the semi layer regenerated with sanctions recorded more often for
+# male students at equal true conduct. Only discipline.csv and true_conduct.csv change.
+discipline_bias:
+  seed: 7                       # the seed of the project's semi layer
+  control: 1.0                  # must reproduce the project's semi layer exactly (checked)
+  bias: 1.5
+  capacity: 0.10
+  current_bins: 10
+  bootstrap_n: 500

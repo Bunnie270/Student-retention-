@@ -1,0 +1,9 @@
+rows,n_rows,students,model,mean_risk_control,mean_risk_change,ci_lo,ci_hi
+male_rows_with_extra_sanctions,460,78,stride,0.12758,0.01224,0.00695,0.01956
+male_rows_with_extra_sanctions,460,78,logreg,0.12927,0.01253,0.00765,0.01868
+male_rows_with_extra_sanctions,460,78,ebm,0.1252,0.00626,0.00242,0.01147
+male_rows_with_extra_sanctions,460,78,catboost,0.12293,0.00229,-0.00274,0.0081
+all_other_rows,31565,3010,stride,0.05757,-5e-05,-9e-05,1e-05
+all_other_rows,31565,3010,logreg,0.05777,-0.00023,-0.00033,-0.00015
+all_other_rows,31565,3010,ebm,0.05485,-9e-05,-0.00029,0.00013
+all_other_rows,31565,3010,catboost,0.05438,0.0003,-9e-05,0.0007
