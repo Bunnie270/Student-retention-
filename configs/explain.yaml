@@ -1,0 +1,6 @@
+# Phase 6: explanations of STRIDE's predictions (out-of-fold, averaged over the training seeds).
+runs: [real_flags, real_noflags, semi_flags, real_flags_h, real_noflags_h, semi_flags_h]
+# T18: a prediction is "explanation incomplete" when the residual's share of the total absolute
+# contribution (intercept excluded) is above this value.
+incomplete_threshold: 0.25
+capacity: 0.10                  # "flagged" = top share by risk at a checkpoint, as in T12

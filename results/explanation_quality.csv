@@ -1,0 +1,8 @@
+run,layer,label,cause,n,events,auroc_full,auroc_without_residual,auroc_complete,auroc_incomplete,events_incomplete,corr_full_explained
+real_flags,real,y_dropout,dropout,20706,1560,0.9792,0.9749,0.9885,0.8069,460,0.9926
+real_noflags,real,y_dropout,dropout,20706,1560,0.9795,0.9753,0.9887,0.8165,443,0.9929
+semi_flags,semi,y_dropout,dropout_academic,32025,1353,0.9913,0.9911,0.9913,,0,0.9985
+semi_flags,semi,y_dropout,dropout_admin,32025,498,0.9985,0.9985,0.9985,,0,0.9984
+real_flags_h,real,y_dropout_h,dropout_h,20706,5073,0.9037,0.8921,0.8914,0.9227,1769,0.9621
+real_noflags_h,real,y_dropout_h,dropout_h,20706,5073,0.8919,0.8786,0.8797,0.9064,2118,0.9506
+semi_flags_h,semi,y_dropout_h,dropout_h,28215,3072,0.9575,0.9554,0.9562,0.8936,125,0.9969

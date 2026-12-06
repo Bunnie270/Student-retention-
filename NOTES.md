@@ -1068,3 +1068,77 @@ All other rows (31,565): change below 0.0003 in absolute value for every model.
 - One bias level (1.5) and one seed of the simulator.
 - True conduct exists only in simulation; in real data only the observable ratio is available,
   and it cannot separate biased recording from different behaviour.
+
+---
+
+## T18: explanation breakdown per prediction (2026-12-06)
+
+**Done**
+- `src/stride/explain/breakdown.py`, `configs/explain.yaml`, `tests/test_explain_breakdown.py`.
+  No retraining: the 25 saved models of each of the six T10 runs.
+- For every out-of-fold prediction: the head's parts (intercept, static, history, recent,
+  momentum, non_academic, residual), averaged over the 5 seeds. They sum to the logit exactly
+  (tested; 4 decimals in the CSV). Semi layer: one breakdown per dropout cause.
+- `residual_share` = |residual| / sum of |part| over the six non-intercept parts.
+  `explanation_incomplete` = residual_share > 0.25 (`configs/explain.yaml`; the value was set
+  before the distribution was looked at and not changed afterwards).
+- Per-feature contributions are kept in `artifacts/explain/<run>.npz` (not in git) for T19-T22.
+- Outputs: `results/explanation_parts.csv` (175,089 rows), `explanation_summary.csv`,
+  `explanation_groups.csv`, `explanation_quality.csv`.
+- Note: the hazard of the seed-averaged logit is not identical to T10's seed-averaged hazard
+  (correlation 0.9996, largest difference 0.08); T10's `p` stays the reported prediction.
+
+**Composition (share of the total absolute contribution), main label, with fee flags**
+
+| semester | static | history | recent | momentum | non-academic | residual | incomplete |
+|---|---|---|---|---|---|---|---|
+| 1 (real) | 28% | 10% | 40% | 2% | 5% | 14% | 16.5% |
+| 2 (real) | 16% | 40% | 23% | 16% | 3% | 3% | 1.1% |
+| 3 (semi, academic cause) | 7% | 26% | 24% | 34% | 6% | 3% | 0% |
+| 6 (semi, academic cause) | 6% | 33% | 24% | 30% | 6% | 1% | 0% |
+| 3 (semi, admin cause) | 18% | 22% | 4% | 12% | 42% | 1% | 0% |
+| 6 (semi, admin cause) | 17% | 29% | 6% | 12% | 34% | 2% | 0% |
+
+Semesters 3-6 are a method demonstration. Within a semester the composition hardly changes
+from Seq1 to the exam.
+
+**Residual share and incomplete explanations (real layer)**
+
+| run | mean residual share | 90th percentile | incomplete |
+|---|---|---|---|
+| main label, flags | 0.091 | 0.230 | 9.0% |
+| main label, no flags | 0.095 | 0.232 | 9.2% |
+| two-semester label, flags | 0.150 | 0.344 | 26.3% |
+| two-semester label, no flags | 0.179 | 0.423 | 33.8% |
+
+- Incomplete is concentrated where it matters (main label, flags): 47.3% of flagged predictions
+  (top 10%) against 4.7% of the others; 29.5% of the rows that end in dropout against 7.3%.
+- Two-semester label in semester 1: half of all explanations are incomplete (50.2%).
+- Semi layer: 0% incomplete on the main label, 0.5% on the two-semester label.
+
+**Quality (AUROC)**
+
+| run | full score | without the residual | complete only | incomplete only |
+|---|---|---|---|---|
+| real, main, flags | 0.979 | 0.975 | 0.989 | 0.807 (460 events) |
+| real, two-semester, flags | 0.904 | 0.892 | 0.891 | 0.923 |
+| semi, academic cause | 0.991 | 0.991 | 0.991 | none |
+
+**Reading**
+- Progression is visible in the explanations: in semester 1 the risk comes from the current
+  marks and the entry profile; from semester 2 on, academic history and recent change take over,
+  and the entry profile shrinks to under a tenth for academic dropout in semesters 3-6.
+- Fee-related dropout is explained mainly by the non-academic part (69% of the contribution for
+  students who actually leave for that reason), which supports the routing rule of T23.
+- The residual is small on average but not where the model raises an alarm: in the real layer
+  almost half of the flagged students get an explanation that is marked incomplete, and the
+  model is clearly less accurate on those cases (0.81 against 0.99).
+- This is a semester-1 effect: with no history to draw on, the encoder's residual carries what
+  the additive parts cannot.
+
+**Open issues**
+- The incomplete mark depends on the threshold: at 0.30 it is 6.4% (main label, flags), at 0.20
+  it is 11.5%.
+- A high share of flagged semester-1 students with an incomplete explanation is a limitation for
+  the DSS; options are a stronger residual penalty or showing the flag with a caution.
+- The residual penalty was tuned for likelihood (T10), not for explanation completeness.
