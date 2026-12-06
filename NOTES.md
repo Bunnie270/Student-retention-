@@ -937,3 +937,63 @@ International (12 dropouts) and special needs (6): too few; rows are marked.
 - The risk set changes over semesters, so trends mix model behaviour with who is still enrolled.
 - Two real semesters give a two-point trend only.
 - The user wants to revisit T14 (detection delay) later; nothing changed there yet.
+
+---
+
+## T16: proxy leakage probe (2026-12-06)
+
+**Done**
+- `src/stride/fairness/proxy.py`, `tests/test_fairness_proxy.py`, settings under `proxy` in
+  `configs/fairness.yaml`. No retraining.
+- Targets: gender (male), international, special needs, marital (not single). One row per
+  development student at the exam checkpoint of each semester.
+- Inputs probed: the feature matrix; the same without the 7 fee features (2 real fee flags, 5
+  dated fee features); static / academic / fee features alone; STRIDE's risk score; STRIDE's
+  32-dimensional representation from the model trained with fee information and from the one
+  trained without (real: `real_noflags`; semi: `semi_flags__no_non_academic`).
+- Probes: logistic regression and a small gradient-boosted model, out-of-fold on the project
+  folds. AUROC with 95% bootstrap over students (500). Representations: the five fold models of
+  seed 0 are probed separately and averaged (spread across them: median 0.02).
+- Outputs: `results/proxy_probe_{real,semi}.csv`, `results/proxy_probe_static_features.csv`.
+
+**Key numbers (best of the two probes; semester 1 exam, 3,539 students)**
+
+| input | gender | international | marital | special needs |
+|---|---|---|---|---|
+| feature matrix | 0.770 [0.753, 0.785] | 0.774 [0.720, 0.822] | 0.936 [0.925, 0.947] | 0.688 [0.622, 0.744] |
+| without fee features | 0.769 | 0.762 | 0.936 | 0.698 |
+| static only | 0.770 | 0.783 | 0.939 | 0.682 |
+| academic only | 0.636 | 0.395 | 0.626 | 0.666 |
+| fee features only | 0.533 | 0.552 | 0.545 | 0.432 |
+| STRIDE risk score | 0.569 | 0.508 | 0.560 | 0.536 |
+| STRIDE representation | 0.647 [0.629, 0.665] | 0.517 | 0.642 | 0.683 |
+| representation, no fee | 0.647 | 0.512 | 0.639 | 0.700 |
+
+Positives: 1,225 male, 94 international, 399 not single, 42 special needs.
+
+- Semester 2 is the same picture (features: gender 0.776, marital 0.935; representation: gender
+  0.667). Semesters 3-6 (method demonstration): features gender 0.74-0.76, marital 0.94;
+  representation gender 0.62-0.65, marital 0.54-0.60; fee features alone at most 0.62
+  (international).
+- Single static features (boosted probe, semester 1): gender from `st_course` 0.730; marital
+  from `st_age_at_enrollment` 0.926 and `st_application_mode` 0.850; international from
+  `st_application_mode` 0.675; special needs from `st_course` 0.696.
+- Special needs (42 students) and international (94): wide intervals; some point values are
+  below 0.5, which is noise.
+
+**Reading**
+- The audit attributes can be recovered from the inputs, almost entirely through the static
+  entry features: marital status nearly exactly (age and application mode), gender and
+  international status moderately (course, application mode).
+- The fee features are not a proxy: removing them changes nothing, and alone they are near 0.5.
+- STRIDE's encoder, which sees marks and events but no static features, carries much less: about
+  0.65 for gender and marital status, the level of the academic features alone. The static
+  features enter STRIDE only through the additive head, where their contribution is visible
+  per feature (T18, T20).
+- The risk score itself reveals little (at most 0.62 for gender in semester 2).
+
+**Open issues**
+- A probe AUROC measures what can be recovered, not whether the model uses it; T20 compares the
+  share of risk coming from static features by group.
+- In the real layer the encoder never sees the fee flags, so the two real-layer representations
+  differ only through training.

@@ -25,3 +25,16 @@ disadvantage:
   current_bins: 10              # bands of the current-term mean mark so far, within a checkpoint
   joint_bins: 5                 # bands per variable when the past average (CGPA) is added
   min_students: 100             # a group with fewer students in the layer is marked as too small
+# T16 proxy leakage probe: how well can each audit attribute be recovered from the model inputs?
+proxy:
+  checkpoint: exam              # one row per student: the exam checkpoint of each semester
+  fee_features: [flag_debtor, flag_tuition_up_to_date, na_fee_balance_ratio, na_fee_days_overdue,
+                 na_fee_late_semesters, na_scholarship_late_now, na_scholarship_late_past]
+  academic_families: [cumulative, current_term, momentum, pass_mark_persistence, own_baseline_deviation, recovery_history]
+  gbm: {max_iter: 100, max_depth: 3, learning_rate: 0.1}
+  seed: 7
+  bootstrap_n: 500
+  # STRIDE representation: run trained with fee information, and the run trained without it
+  representation_runs:
+    real: {with_fee: real_flags, without_fee: real_noflags}
+    semi: {with_fee: semi_flags, without_fee: semi_flags__no_non_academic}
