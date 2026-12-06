@@ -820,3 +820,66 @@ files, to score new students with the trained models; built now as the first pag
   "synthetic data only" is kept in that sense.
 - Semesters 3-6 are scored by models trained on simulated semesters.
 - A missing `final_mark` is not imputed.
+
+---
+
+## T14: detection delay disparity (2026-12-06)
+
+**Done**
+- `src/stride/fairness/delay.py`, `tests/test_fairness_delay.py` (settings from
+  `configs/fairness.yaml`). No training: uses the out-of-fold predictions.
+- Eventual dropouts in the development folds: 520 leave in semesters 1-2 (real cohort), 617 in
+  semesters 3-6 (semi cohorts, method demonstration).
+- Flag = top 10% / 20% of all at-risk students at a checkpoint, from the current-semester model
+  (`y_dropout`) and from the two-semester model (`y_dropout_h`). Per dropout: first flagged
+  checkpoint, warning (checkpoints from first flag to exit; 0 = never), never flagged.
+- Group gaps raw and standardised by exit semester (later exits allow longer warnings and the
+  groups leave at different times). 95% bootstrap over dropouts, flags held fixed.
+- Outputs: `results/detection_delay_{real,semi}.csv`, `detection_delay_gaps_{real,semi}.csv`,
+  `detection_curve_{real,semi}.csv` (for the T24 plot).
+
+**Key numbers, real cohort (520 dropouts), with fee flags**
+
+| flag source, capacity | measure | STRIDE | logreg | EBM | CatBoost |
+|---|---|---|---|---|---|
+| current-semester, 10% | mean warning (checkpoints) | 3.49 | 3.49 | 3.32 | 3.46 |
+| | never flagged | 14% | 13% | 16% | 10% |
+| current-semester, 20% | mean warning | 4.58 | 4.52 | 4.42 | 4.55 |
+| | never flagged | 1% | 1% | 1% | 1% |
+| two-semester, 10% | mean warning | 3.34 | 3.27 | 3.26 | 3.07 |
+| | never flagged | 24% | 26% | 23% | 32% |
+
+Gender (male minus female), STRIDE, 10% capacity:
+- current-semester flag: warning 3.69 vs 3.28 checkpoints. Raw gap +0.41 [+0.09, +0.75];
+  standardised by exit semester +0.10 [-0.21, +0.43]. Never flagged 14% in both groups
+  (+0.01 [-0.06, +0.07]). The raw gap is composition: more men leave in semester 2 (204 of 270)
+  than women (140 of 250), and a later exit has more checkpoints.
+- two-semester flag: standardised warning gap +0.36 [-0.01, +0.76] (+0.44 [+0.10, +0.79]
+  without fee flags); never flagged 22% vs 27%.
+- All models agree in sign; none shows a standardised gap on the current-semester flag.
+
+Marital (other minus single), STRIDE: no gap on the current-semester flag (+0.02
+[-0.40, +0.41]); on the two-semester flag non-single dropouts get +0.81 [+0.42, +1.19] more
+checkpoints of warning and are never flagged 10% vs 28% of the time.
+
+Detection curve (STRIDE, current-semester flag, 10%): 86% of dropouts of both genders are flagged
+at their last checkpoint and 81-82% three checkpoints before leaving; of those who leave in
+semester 2, 45% of women and 49% of men were already flagged at the first checkpoint of
+semester 1.
+
+Semi cohorts (method demonstration): no gender gap in warning on either flag within semesters
+3-6 (+0.13 [-0.09, +0.34]); non-single students are flagged earlier on the two-semester flag
+(+0.42 [+0.12, +0.78]).
+
+International (12 dropouts) and special needs (6): too few; rows are marked.
+
+**Reading**
+- With the DSS risk flag, male and female dropouts are detected equally early once the semester
+  of exit is accounted for. At 20% capacity almost no dropout is missed in any group.
+- The two-semester flag favours the groups with higher dropout rates (men, non-single students):
+  they are flagged somewhat earlier and missed less often, as in T13.
+
+**Open issues**
+- Intervals treat the flags as fixed; they do not include the uncertainty of the capacity
+  thresholds.
+- "Warning" counts checkpoints, not days.
