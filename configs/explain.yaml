@@ -20,3 +20,14 @@ checks:
 # Groups, reference levels and the minimum group size come from configs/fairness.yaml.
 disparity:
   bootstrap: {n: 500, seed: 7}
+# T21: two-flag logic. Risk flag = top `capacity` share by STRIDE's risk at a checkpoint (above).
+# Anomaly flag = sharp fall against the student's own baseline while the risk flag is off.
+# Thresholds were set from the feature distributions before any outcome was looked at.
+flags:
+  runs: [real_flags, real_noflags, semi_flags]   # main label; real layer with and without fee flags
+  z_raise: 1.5                  # raise when the so-far mark is this many own sd below the own past mean
+  absent_raise: 0.40            # ... or the share of absent assessments is this much above the own past share
+  z_recover: 0.5                # decay when the mark is back within this many own sd
+  absent_recover: 0.20          # ... and the absent share is back below this much above the own past share
+  min_episodes: 30              # a group comparison with fewer episodes on either side is marked
+  bootstrap: {n: 500, seed: 7}

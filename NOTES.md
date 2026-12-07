@@ -1389,8 +1389,10 @@ Final STRIDE setting; no retraining (uses the T18 breakdowns in `artifacts/expla
 - Static features behind the gender gap (main label, logit): scholarship holder +0.14
   [+0.11, +0.17] (men hold fewer scholarships), course -0.08, application order -0.07; they
   cancel. Marital: application order -0.16, scholarship +0.11, age at enrolment +0.08.
-- International (94 students) and special needs (42): marked as too small; no gap whose
-  interval excludes zero.
+- International (94 students) and special needs (42): marked as too small. Special needs: no
+  gap whose interval excludes zero. International, main label: static share -3.3 points
+  [-5.3, -1.3] and non-academic share +1.7 [+0.6, +2.8]; the static contribution in logit
+  units does not differ (-0.02 [-0.13, +0.09]). Not interpreted further at this size.
 - Semi layer (method demonstration): academic cause, static +0.09 logit [+0.05, +0.12] for men
   and grades +0.96; admin cause, static +0.39 [+0.29, +0.48] for non-single students and
   non-academic +0.44 [+0.26, +0.63] for men. Static share gaps are within 1.2 points.
@@ -1414,3 +1416,70 @@ Final STRIDE setting; no retraining (uses the T18 breakdowns in `artifacts/expla
 - `recent` includes the few non-mark events of the current term (payments, sanctions).
 - Centring is on the pooled average student of the run; a per-checkpoint average would change
   the levels slightly, not the group differences in the signed contributions.
+
+---
+
+## T21: two-flag logic (2026-12-08)
+
+Final STRIDE setting; no retraining (out-of-fold predictions of the main-label runs).
+
+**Done**
+- `src/stride/explain/flags.py`, `flags` in `configs/explain.yaml`, `tests/test_flags.py`.
+- Risk flag: top 10% by STRIDE's risk at each checkpoint (as T12-T14).
+- Anomaly flag: risk flag off and `dev_own_baseline_z <= -1.5` (so-far mark at least 1.5 own
+  standard deviations below the own past mean) or `dev_absent_share_change >= 0.40`. It stays
+  on until a checkpoint shows recovery (z >= -0.5 and absent change < 0.20), then decays. If the
+  risk flag comes on, the anomaly has become a risk flag. Thresholds were set from the feature
+  distributions before outcomes were looked at, and not changed.
+- The own baseline needs a completed semester: no anomaly flag in semester 1. The real layer
+  therefore has three checkpoints (semester 2); semesters 3-6 are a method demonstration.
+- Episodes (one anomaly from raise to end) with outcome became_risk / recovered / left / open.
+  By group with 95% bootstrap over students (500); comparisons with fewer than 30 episodes on a
+  side are marked (`enough = 0`).
+- Outputs: `results/flags_rows.csv` (per row, for the DSS), `flags_summary.csv`,
+  `flags_groups.csv`, `flags_gaps.csv`.
+
+**Key numbers**
+
+| | real layer, semester 2 | semi layer, semesters 3-6 (demonstration) |
+|---|---|---|
+| rows with the anomaly flag on | 5.9% (249 students) | 0.8% (112 students) |
+| dropout this semester: anomaly / no flag / risk flag | 4.8% / 1.9% / 82.8% | 12.3% / 0.7% / 48.4% |
+| episodes | 252 | 115 |
+| became a risk flag | 0.8% [0.0, 2.0] | 13.0% [7.8, 19.4] |
+| recovered (flag decayed) | 5.6% [2.8, 8.7] | 76.5% [68.2, 83.5] |
+| left without a risk flag | 5.2% [2.8, 8.0] | 8.7% [4.3, 14.8] |
+| still on at the last checkpoint seen | 88.5% | 1.7% |
+| checkpoints until recovery | 1.3 (14 episodes) | 2.1 (88 episodes) |
+| change in risk (logit) at recovery | -1.75 [-2.36, -1.18] | -4.66 [-5.21, -4.07] |
+
+- Real layer without fee flags: the same (252 episodes; 14 recovered, 14 left, 1 became risk).
+- Real layer by gender: an anomaly is raised on 4.1% of men's eligible rows and 2.4% of women's
+  (+1.7 points [+0.8, +2.6]). Outcomes do not differ reliably (recovered 4.6% vs 6.3%,
+  -1.7 [-6.8, +3.5]; left 7.3% vs 3.5%, +3.8 [-1.7, +9.6]). Marital: 19 episodes for non-single
+  students, marked.
+- Semi layer by gender (27 male episodes, below 30, marked): recovered 56% vs 83% for women
+  (-27 points [-47, -8]), became risk 26% vs 9%, dropout later 41% vs 11%. When the flag does
+  decay the risk falls by the same amount (-4.63 vs -4.67 logit; gap +0.04 [-1.67, +1.57]) for a
+  similar rise in marks (+1.9 vs +2.4 points).
+- Anomaly rates do not differ by gender or marital status in the semi layer.
+
+**Reading**
+- The anomaly flag marks a group at raised risk that the risk flag does not cover: 2.5 times
+  the dropout rate of unflagged students in the real layer, 17 times in the semi layer, far
+  below the risk-flag group. It is a "look at this student" signal, not a second risk flag.
+- With one real semester the flag has no time to resolve (88% still on when the data end); the
+  life cycle of a flag (raise, persist, decay or escalate) can only be shown over semesters 3-6.
+  This is the progression argument again: the pattern needs several semesters.
+- Recovery is credited equally where it can be checked: once marks return to the own baseline
+  the flag decays by the same rule for everyone and the model's risk falls by the same amount
+  for men and women. What differs in the simulation is how often men recover, which is an
+  outcome difference, not a difference in credit.
+
+**Open issues**
+- Few episodes: 14 recoveries in the real layer, 27 male episodes in the semi layer. Group
+  statements on recovery are indicative only.
+- The z-score uses one past semester in semester 2, with a floor on the standard deviation, so
+  it is noisier there than later.
+- The flag is defined on marks and absences only; a sudden fee or conduct change does not raise it.
+- The thresholds are a design choice; no sensitivity run yet.
