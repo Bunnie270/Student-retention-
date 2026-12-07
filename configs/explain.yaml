@@ -16,3 +16,7 @@ checks:
   top_k: 5                      # the top reasons of a prediction
   seed: 7                       # random deletions and the other-student reference
   bootstrap: {n: 500, seed: 7}
+# T20: explanation disparity (share of risk from static attributes vs grades, by audit group).
+# Groups, reference levels and the minimum group size come from configs/fairness.yaml.
+disparity:
+  bootstrap: {n: 500, seed: 7}

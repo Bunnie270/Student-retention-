@@ -1350,3 +1350,67 @@ features in the head). The user asked for the tasks to be continued unattended.
   from zero, not from the average student. T20 should state which it uses.
 - Events of earlier terms have no stated contribution (they act through the residual only,
   which is now near zero).
+
+---
+
+## T20: explanation disparity (2026-12-08)
+
+Final STRIDE setting; no retraining (uses the T18 breakdowns in `artifacts/explain/`).
+
+**Done**
+- `src/stride/explain/disparity.py`, `disparity` in `configs/explain.yaml`,
+  `tests/test_explain_disparity.py`. Groups and reference levels from `configs/fairness.yaml`;
+  audit attributes joined here only (hard rule 2).
+- Sources: static (entry profile); grades = history + recent + momentum; non-academic.
+- Per prediction: share of each source (raw as in T18, and centred on the average development
+  row), signed centred contribution in logit units, and whether static is the largest part.
+  Group minus reference, pooled, flagged only (top 10%) and per semester; 95% bootstrap over
+  students (500). Groups under 100 students are marked (`enough_students = 0`).
+- Outputs: `results/explanation_disparity.csv`, `results/explanation_disparity_features.csv`
+  (the static features behind the static gap).
+
+**Key numbers, real layer, with fee flags (centred; group minus reference)**
+
+| label | comparison | static share | static, logit | grades, logit |
+|---|---|---|---|---|
+| this semester | male - female | 14.4% vs 16.1%: -1.7 [-2.5, -0.9] | -0.04 [-0.09, +0.00] | +1.50 [+1.24, +1.76] |
+| | other - single | 13.4% vs 15.8%: -2.4 [-3.5, -1.2] | -0.06 [-0.13, +0.00] | +0.88 [+0.51, +1.35] |
+| two semesters | male - female | 19.0% vs 20.3%: -1.3 [-2.2, -0.3] | +0.23 [+0.19, +0.26] | +0.81 [+0.70, +0.92] |
+| | other - single | 22.1% vs 19.6%: +2.5 [+1.1, +3.9] | +0.56 [+0.51, +0.62] | +0.60 [+0.43, +0.80] |
+
+- Flagged students, main label: static is 5.5% (male) and 6.7% (female) of the contribution,
+  grades 92% and 91%; static is never the largest part of a flagged prediction in either group.
+- Flagged students, two-semester label: static share +3.5 points [+2.0, +5.1] for non-single
+  students (14.9% vs 11.4%) and +1.9 [+0.6, +3.5] for men; static adds +0.24 logit
+  [+0.14, +0.34] and +0.15 [+0.06, +0.24] respectively.
+- Per semester the gaps are the same in semesters 1 and 2 (static, logit: -0.04 and -0.04 for
+  gender on the main label; +0.22 and +0.23 on the two-semester label).
+- Without fee flags: the same (static, logit: gender -0.04, marital -0.06, main label).
+- Static features behind the gender gap (main label, logit): scholarship holder +0.14
+  [+0.11, +0.17] (men hold fewer scholarships), course -0.08, application order -0.07; they
+  cancel. Marital: application order -0.16, scholarship +0.11, age at enrolment +0.08.
+- International (94 students) and special needs (42): marked as too small; no gap whose
+  interval excludes zero.
+- Semi layer (method demonstration): academic cause, static +0.09 logit [+0.05, +0.12] for men
+  and grades +0.96; admin cause, static +0.39 [+0.29, +0.48] for non-single students and
+  non-academic +0.44 [+0.26, +0.63] for men. Static share gaps are within 1.2 points.
+- Raw shares (as in T18) can point the other way (gender, main label: +1.5 points [+0.6, +2.3])
+  because the static part has a large offset shared by everyone; the centred reading is used.
+
+**Reading**
+- For the DSS risk flag (this semester) the higher predicted risk of men and of non-single
+  students comes from their grades. The entry profile explains a slightly smaller share of their
+  risk and does not raise it. The static features that proxy the audit attributes (T16) are not
+  used against these groups on this label.
+- On the two-semester label the entry profile does raise the predicted risk of men (+0.23
+  logit) and more so of non-single, older students (+0.56, about as much as their grades). This
+  matches the observed outcome gaps (T13, T15), but it is risk attributed to who the student
+  is at entry, not to what they did. For the DSS this argues for showing the static share next
+  to a two-semester flag.
+- Explanations do not differ in kind between groups among flagged students on the main label.
+
+**Open issues**
+- A share says where the model's risk comes from, not whether that is justified.
+- `recent` includes the few non-mark events of the current term (payments, sanctions).
+- Centring is on the pooled average student of the run; a per-checkpoint average would change
+  the levels slightly, not the group differences in the signed contributions.
