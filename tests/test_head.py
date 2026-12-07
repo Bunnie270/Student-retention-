@@ -25,7 +25,8 @@ def setup(table):
     """Semi-layer rows of the sample (all parts of the head are active there), 3 causes."""
     ds, sample = table
     rows = sample[sample["layer"] == "semi"].reset_index(drop=True)
-    prep = H.TabularPrep().fit(rows, H.head_feature_columns())
+    prep = H.TabularPrep().fit(rows, H.head_feature_columns(current_features=True))
+    prep.pairs = [(0, 1), (2, 5), (3, 4)]                   # both optional extensions on: every part is active
     dataset = T.TokenDataset(T.build_token_store(ds, rows[KEY_COLUMNS]), rows[KEY_COLUMNS])
     batch, tab = dataset.batch(range(len(rows))), prep.transform(rows)
     torch.manual_seed(0)
@@ -52,20 +53,28 @@ def test_feature_contributions_sum_to_their_part(setup):
     out = model(batch, tab)
     contrib, parts = out["feature_contrib"], model.head.feature_parts
     assert contrib.shape == (len(batch["sem"]), len(prep.names), 3)
+    tokens = torch.zeros(int(out["token_segment"].max()) + 1, 3).index_add(0, out["token_segment"], out["token_contrib"])
     for part in H.PART_FAMILIES:
         members = [i for i, p in enumerate(parts) if p == part]
         assert members, part
-        assert torch.allclose(contrib[:, members].sum(dim=1), out["parts"][part], atol=1e-4)
-    assert not {"recent", "residual", "intercept"} & set(parts)
+        total = contrib[:, members].sum(dim=1)
+        if part == "recent":                                # summary features + the event tokens of the current term
+            total = total + tokens[out["current_segment"]]
+        assert torch.allclose(total, out["parts"][part], atol=1e-4)
+    assert not {"residual", "intercept", "interaction"} & set(parts)
+    assert out["pair_contrib"].shape == (len(batch["sem"]), 3, 3) and model.head.pair_names[0] == (prep.numeric[0], prep.numeric[1])
+    assert torch.allclose(out["pair_contrib"].sum(dim=1), out["parts"]["interaction"], atol=1e-5)
 
 
 def test_token_contributions_sum_to_the_recent_part(setup):
     _, _, batch, tab, model = setup
     out = model(batch, tab)
+    summary = [i for i, p in enumerate(model.head.feature_parts) if p == "recent"]     # current-term summary features
     for row in [0, 7, 23]:
         mine = out["token_segment"] == out["current_segment"][row]
         assert mine.any()
-        assert torch.allclose(out["token_contrib"][mine].sum(dim=0), out["parts"]["recent"][row], atol=1e-5)
+        from_tokens = out["parts"]["recent"][row] - out["feature_contrib"][row, summary].sum(dim=0)
+        assert torch.allclose(out["token_contrib"][mine].sum(dim=0), from_tokens, atol=1e-4)
         b, s, _ = out["token_index"][mine].unbind(dim=1)
         assert (s == batch["sem"][row] - 1).all()            # only tokens of the current term
 

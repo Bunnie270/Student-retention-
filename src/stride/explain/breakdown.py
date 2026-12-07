@@ -49,6 +49,8 @@ log = logging.getLogger(__name__)
 EXPLAIN_DIR = ROOT / "artifacts" / "explain"
 EXPLAINED = [p for p in PARTS if p not in ("intercept", "residual")]
 SHARED = [p for p in PARTS if p != "intercept"]                    # parts that enter the residual share
+# breakdowns saved before the `interaction` part existed have these seven parts, in this order
+LEGACY_PARTS = ["intercept", "static", "history", "recent", "momentum", "non_academic", "residual"]
 
 
 def load_config(path=CONFIGS_DIR / "explain.yaml") -> dict:
@@ -99,7 +101,7 @@ def compute(ws: T.Workspace, name: str, seeds=None, artifacts=None, out_dir=None
         log.info("%s seed %d done", name, seed)
     parts, features = parts / len(seeds), features / len(seeds)
     result = dict(parts=parts.astype("float32"), features=features.astype("float32"), feature_names=np.array(names),
-                  feature_parts=np.array(model.head.feature_parts), causes=np.array(data.causes),
+                  feature_parts=np.array(model.head.feature_parts), causes=np.array(data.causes), part_names=np.array(PARTS),
                   event=data.event.numpy()[dev], keys=data.rows.iloc[dev][A.ID].to_numpy(dtype=str),
                   fold=data.fold[dev], layer=run["layer"], label=data.label, n_seeds=len(seeds))
     out_dir = out_dir or EXPLAIN_DIR
@@ -123,6 +125,8 @@ def parts_table(name: str, r: dict, threshold: float) -> pd.DataFrame:
     """One row per prediction and dropout cause, with the parts, the logit and the residual share."""
     causes = [str(c) for c in r["causes"]]
     keys = pd.DataFrame(r["keys"], columns=A.ID).astype({"sem_in_programme": int})
+    saved = [str(p) for p in r["part_names"]] if "part_names" in r else LEGACY_PARTS
+    assert r["parts"].shape[1] == len(saved)
     logits = r["parts"].sum(axis=1)                                         # [N, K]
     hazard = np.exp(logits) / (1 + np.exp(logits).sum(axis=1, keepdims=True))
     frames = []
@@ -135,8 +139,8 @@ def parts_table(name: str, r: dict, threshold: float) -> pd.DataFrame:
         t.insert(2, "label", A.MAIN_LABEL if str(r["label"]) == T.MAIN_LABEL else str(r["label"]))
         t["fold"], t["cause"] = r["fold"], cause
         t["y"] = (r["event"] == k + 1).astype(int)
-        for j, part in enumerate(PARTS):
-            t[part] = r["parts"][:, j, k]
+        for part in PARTS:                                                  # a part the saved model did not have is 0
+            t[part] = r["parts"][:, saved.index(part), k] if part in saved else 0.0
         t["logit"], t["hazard"] = logits[:, k], hazard[:, k]
         t["residual_share"] = residual_share(t)
         t["explanation_incomplete"] = (t["residual_share"] > threshold).astype(int)

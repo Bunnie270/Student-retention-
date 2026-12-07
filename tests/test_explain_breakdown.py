@@ -15,6 +15,7 @@ HP = dict(lr=0.005, weight_decay=1e-4, dropout=0.0, d_model=32, n_layers=1, hidd
 def test_residual_share():
     parts = pd.DataFrame({"intercept": [-3.0, -3.0, -3.0], "static": [1.0, 0.0, 0.0], "history": [1.0, 0.0, 0.0],
                           "recent": [-1.0, 0.0, 0.0], "momentum": [0.0, 0.0, 0.0], "non_academic": [0.0, 0.0, 0.0],
+                          "interaction": [0.0, 0.0, 0.0],
                           "residual": [-1.0, 0.5, 0.0]})
     assert X.residual_share(parts).tolist() == [0.25, 1.0, 0.0]               # signs do not cancel; intercept excluded
     assert set(X.SHARED) == set(PARTS) - {"intercept"} and "residual" not in X.EXPLAINED
@@ -46,9 +47,10 @@ def test_parts_sum_to_the_models_logit(small):
     assert len(table) == len(pred) and set(table["cause"]) == {"dropout"}
     np.testing.assert_allclose(table[PARTS].sum(axis=1), table["logit"], atol=1e-5)
     # per-feature contributions add up to their parts
+    assert list(r["part_names"]) == PARTS
     for j, part in enumerate(PARTS):
         members = r["feature_parts"] == part
-        if members.any():
+        if members.any() and part != "recent":                                # recent = summary features + event tokens
             np.testing.assert_allclose(r["features"][:, members, 0].sum(axis=1), r["parts"][:, j, 0], atol=1e-4)
     # the hazard of the averaged logit is close to the average of the per-seed hazards, row by row
     both = table.merge(pred, on=A.ID)

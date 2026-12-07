@@ -1212,3 +1212,48 @@ had an incomplete explanation; 0.25 removes them for 0.004 AUROC at the semester
 **Open issues**
 - Until the queue finishes, `results/` holds a mix; the "saved results" tests can fail.
 - A before/after comparison and updated key numbers are to be added here when it is done.
+
+---
+
+## Head-extension experiment and second adopted setting: current-term features (2026-12-07)
+
+**Why** With residual_l2 = 0.25, STRIDE's AUPRC at the semester-1 exam fell to 0.464 (CatBoost
+0.697, EBM 0.556, logreg 0.541). The user asked whether the numbers can be improved. Two causes
+were suspected: the head had no current-term summary features (marks entered only as an
+attention-weighted mean of tokens) and no interactions.
+
+**Done**
+- `head.py`: two optional extensions, the exact-sum property kept (tested).
+  `current_features`: the 11 `cur_` features get shape functions inside the `recent` part.
+  `n_interactions`: two-feature terms (`PairFunctions`), pairs chosen per fold on training rows
+  with FAST (`interpret.utils.measure_interactions`), stored on the fitted `TabularPrep`; new
+  part `interaction` in `PARTS` (zero when unused).
+- `src/stride/models/extensions.py`, `configs/extensions.yaml`, `tests/test_extensions.py`.
+  Real layer, main label, fee flags; 3 variants x 25 fits; paired 95% bootstrap over students.
+  Base (no extension) models: `artifacts/stride_before_extensions/`.
+- `breakdown.py` saves `part_names`; breakdowns saved earlier are read with the old seven parts.
+- Output: `results/head_extensions.csv`.
+
+**Key numbers (semester-1 exam, 176 events; change against the base)**
+
+| model | AUPRC | AUROC | recall, top 10% | AUROC all checkpoints |
+|---|---|---|---|---|
+| base (residual_l2 0.25) | 0.464 | 0.956 | 0.790 | 0.9784 |
+| + current features | 0.581 (+0.117 [+0.073, +0.155]) | 0.963 (+0.007 [+0.001, +0.012]) | 0.869 (+0.080 [+0.015, +0.118]) | 0.9800 (+0.0016 [+0.0003, +0.0027]) |
+| + 10 interactions | 0.474 (+0.010 [-0.001, +0.023]) | 0.957 | 0.801 | 0.9783 |
+| + both | 0.604 (+0.140 [+0.095, +0.179]) | 0.964 | 0.869 | 0.9800 |
+| logreg / EBM / CatBoost | 0.541 / 0.556 / 0.697 | 0.961 / 0.957 / 0.969 | 0.835 / 0.841 / 0.875 | 0.9777 / 0.9712 / 0.9820 |
+
+**Decision (user, 2026-12-07)** Adopt the current-term features only
+(`configs/stride.yaml`: `head.current_features: true`). Interactions are not adopted: no
+measurable gain alone, an untested 0.02 AUPRC on top of the current features.
+
+**Final STRIDE setting** = searched hyperparameters + `residual_l2: 0.25` + `current_features: true`.
+The regeneration queue was restarted from T10 on 2026-12-07 with this setting. The six runs
+retrained on 2026-12-06 with the penalty only are kept in `artifacts/stride_before_extensions/`.
+
+**Open issues**
+- Tested on one run only; the two-semester label and the semi layer are known once T10 is redone.
+- CatBoost remains ahead on AUPRC at the headline checkpoint.
+- The NOTES entries T10-T18 above still describe the first (searched-penalty) results in
+  `results/l2_tuned/`; updated numbers follow when the queue is done.

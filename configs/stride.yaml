@@ -12,6 +12,10 @@ head:                         # T9 additive hazard head
   token_hidden: 32            # width of the recent-events function g
   residual_hidden: 32         # width of the residual network delta
   use_residual: true          # false = ablation "without the residual" (T11)
+  # true = the current-term summary features get shape functions (in the `recent` part). Adopted after
+  # the head-extension experiment (results/head_extensions.csv): AUPRC at the semester-1 exam 0.464 -> 0.581.
+  current_features: true
+  n_interactions: 0           # number of two-feature interaction terms, chosen on training rows
   residual_l2: 0.01           # weight of the penalty mean(delta^2) in the training loss (T10)
 train:                        # T10
   seeds: [0, 1, 2, 3, 4]      # hard rule 7: 5 seeds for neural models

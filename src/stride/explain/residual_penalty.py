@@ -58,7 +58,9 @@ def train(cfg: dict) -> None:
         for label, name, value in variants(base, cfg):
             hp = {**T.searched(run["layer"], stride_cfg), "residual_l2": 0.0 if label == "no_residual" else value}
             overrides = {"use_residual": False} if label == "no_residual" else None
-            T.cross_validate(ws, {**run, "name": name}, stride_cfg, hp=hp, overrides=overrides, out_dir=MODELS / name)
+            # the experiment predates the current-term features in the head, so they stay off here
+            T.cross_validate(ws, {**run, "name": name, "current_features": False}, stride_cfg, hp=hp, overrides=overrides,
+                             out_dir=MODELS / name)
             if not (EXPLAINED / f"{name}.npz").exists():
                 X.compute(ws, name, base=base, artifacts=MODELS / name, out_dir=EXPLAINED)
 

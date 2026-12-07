@@ -1,0 +1,10 @@
+# Experiment: can the additive head be made more accurate without giving up exact explanations?
+# Each variant is trained like its base run (same folds, seeds, settings) with the head extended.
+# The base is trained WITHOUT either extension (the model before this experiment).
+bases: [real_flags]
+variants:
+  - {name: current, current_features: true}
+  - {name: interactions, current_features: false, overrides: {n_interactions: 10}}
+  - {name: both, current_features: true, overrides: {n_interactions: 10}}
+capacity: 0.10
+bootstrap: {n: 500, seed: 7}

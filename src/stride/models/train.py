@@ -46,7 +46,7 @@ from stride.features.tokens import STATE_NAMES, TYPE_ID, TokenDataset, build_tok
 from stride.features.visibility import KEY_COLUMNS
 from stride.models.baselines import modelling_table
 from stride.models.encoder import load_config
-from stride.models.head import Stride, TabularPrep, competing_risks_nll, hazards, head_feature_columns
+from stride.models.head import Stride, TabularPrep, competing_risks_nll, hazards, head_feature_columns, select_pairs
 
 log = logging.getLogger(__name__)
 ARTIFACTS = ROOT / "artifacts" / "stride"
@@ -94,7 +94,10 @@ class Workspace:
         self.dataset = TokenDataset(build_token_store(ds, keys), keys)
 
     def run(self, name: str, layer: str, fee_flags: bool = True, exclude_families=(),
-            label: str = MAIN_LABEL, drop_token_types=(), drop_state=(), exclude_students=None) -> RunData:
+            label: str = MAIN_LABEL, drop_token_types=(), drop_state=(), exclude_students=None,
+            current_features: bool | None = None) -> RunData:
+        if current_features is None:                                  # default: configs/stride.yaml head.current_features
+            current_features = bool(load_config()["head"].get("current_features", False))
         keep = self.table["layer"] == layer
         if exclude_students:                                          # T12 sensitivity: e.g. "forced"
             keep &= self.table[exclude_students] == 0
@@ -110,7 +113,7 @@ class Workspace:
             event = torch.as_tensor(rows["event_code"].map(code_to_event).fillna(0).to_numpy(dtype="int64"))
         students = {s: g.to_numpy() for s, g in pd.Series(np.arange(len(rows))).groupby(rows["student_id"].to_numpy())}
         return RunData(name, layer, rows, position, self.dataset, event,
-                       head_feature_columns(exclude_families, fee_flags), students, causes, label,
+                       head_feature_columns(exclude_families, fee_flags, current_features), students, causes, label,
                        tuple(drop_token_types), tuple(drop_state))
 
 
@@ -171,6 +174,19 @@ def predict(model, data: RunData, tab: dict, idx: np.ndarray, rows_per_batch: in
     return out_h[idx], out_l[idx]
 
 
+_PAIRS: dict = {}                                                   # the same training rows are reused across seeds
+
+
+def training_pairs(data: RunData, train: np.ndarray, prep: TabularPrep, tab: dict, n_pairs: int) -> list[tuple[int, int]]:
+    key = (data.name, data.label, tuple(prep.numeric), n_pairs, len(train), int(train.sum()))
+    if key not in _PAIRS:
+        x = tab["x_num"][train].numpy().astype("float64")
+        x[tab["x_missing"][train].numpy()] = np.nan
+        y = np.isin(data.event[train].numpy(), [i + 1 for i in data.dropout_positions]).astype(int)
+        _PAIRS[key] = select_pairs(x, y, n_pairs)
+    return _PAIRS[key]
+
+
 def fit(data: RunData, train: np.ndarray, hp: dict, cfg: dict, seed: int, valid: np.ndarray | None = None,
         overrides: dict | None = None, on_epoch=None):
     """Train one model. Returns (model, prep, tab, history); history has one row per epoch."""
@@ -180,6 +196,8 @@ def fit(data: RunData, train: np.ndarray, hp: dict, cfg: dict, seed: int, valid:
     prep = TabularPrep().fit(data.rows.iloc[train], data.columns)
     tab = prep.transform(data.rows)
     encoder_cfg, head_cfg = model_configs(cfg, hp, overrides)
+    if head_cfg.get("n_interactions"):                               # pairs from the training rows only
+        prep.pairs = training_pairs(data, train, prep, tab, head_cfg["n_interactions"])
     model = Stride(prep, data.n_causes, encoder_cfg, head_cfg)
     # start the intercepts at the training base rates
     counts = torch.bincount(data.event[train], minlength=data.n_causes + 1).float().clamp(min=0.5)
@@ -289,7 +307,7 @@ def cross_validate(ws: Workspace, run: dict, cfg: dict, hp: dict | None = None, 
     overrides = overrides or run.get("overrides")
     data = ws.run(run["name"], run["layer"], run["fee_flags"], exclude_families or run.get("exclude_families", ()),
                   run.get("label", MAIN_LABEL), run.get("drop_token_types", ()), run.get("drop_state", ()),
-                  run.get("exclude_students"))
+                  run.get("exclude_students"), run.get("current_features"))
     hp = hp or tuned(run["layer"], cfg)
     out_dir = out_dir or ARTIFACTS / run["name"]
     out_dir.mkdir(parents=True, exist_ok=True)

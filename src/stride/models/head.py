@@ -8,6 +8,7 @@ For checkpoint row l, cause k and time index h (semester and checkpoint position
              + sum_tau omega_tau g_k(x_tau)        recent        the visible tokens of the current term
              + sum_i r_{k,i}(Delta_i(l))           momentum      momentum and own-baseline deviation
              + sum_z n_{k,z}(z(l))                 non_academic  dated fee / discipline / admin features, fee flags
+             + sum_p i_{k,p}(a_p, b_p)             interaction   optional: a few two-feature surfaces
              + delta_k(l)                          residual      small network on the encoder representation
 
 Every term is returned separately and the logit is DEFINED as their sum, so the breakdown is
@@ -20,6 +21,14 @@ Hazards: discrete-time competing risks with "no event" as the reference outcome,
 and the loss is the negative log-likelihood over the risk-set rows. With one cause this is
 ordinary logistic regression on the logit. delta is penalised by mean(delta^2) (weight
 `residual_l2`, applied in training).
+
+Two optional extensions (off unless switched on in configs/stride.yaml: head):
+  current_features  the current-term summary features (mean mark so far, share absent, share not
+                    passing, units enrolled, ...) get shape functions as well; they are added to
+                    the `recent` part next to the event tokens.
+  n_interactions    that many pairs of numeric features get a small two-input function each
+                    (as in GA2M / EBM). The pairs are chosen on the training rows only
+                    (`select_pairs`) and stored with the fitted `TabularPrep`.
 """
 from __future__ import annotations
 
@@ -37,18 +46,21 @@ from stride.models.encoder import StrideEncoder
 PART_FAMILIES = {
     "static": ["static"],
     "history": ["cumulative", "pass_mark_persistence", "recovery_history"],
+    "recent": ["current_term"],                   # only with head.current_features; tokens are added to it
     "momentum": ["momentum", "own_baseline_deviation"],
     "non_academic": ["non_academic", "real_fee_flags"],
 }
-PARTS = ["intercept", "static", "history", "recent", "momentum", "non_academic", "residual"]
+PARTS = ["intercept", "static", "history", "recent", "momentum", "non_academic", "interaction", "residual"]
 N_TIMES = 6 * len(ASSESSMENT_DAYS)        # time index h: semester x checkpoint position
 FAMILY = {name: family for name, family, *_ in FEATURES}
 KIND = {name: kind for name, _, kind, *_ in FEATURES}
 
 
-def head_feature_columns(exclude_families=(), fee_flags: bool = True) -> list[str]:
-    """Tabular columns the head uses. Current-term marks are NOT here: they enter as tokens."""
+def head_feature_columns(exclude_families=(), fee_flags: bool = True, current_features: bool = False) -> list[str]:
+    """Tabular columns the head uses. Current-term marks enter as tokens; their summary features
+    are added only with `current_features`."""
     skip = set(exclude_families) | (set() if fee_flags else {"real_fee_flags"})
+    skip |= set() if current_features else {"current_term"}
     wanted = {family for families in PART_FAMILIES.values() for family in families} - skip
     return [name for name, family, *_ in FEATURES if family in wanted]
 
@@ -103,6 +115,30 @@ class ShapeFunctions(nn.Module):
         return torch.where(missing.unsqueeze(-1), self.missing.expand_as(out), out)
 
 
+def select_pairs(x: np.ndarray, y: np.ndarray, n_pairs: int) -> list[tuple[int, int]]:
+    """The n strongest pairwise interactions among numeric features (FAST, as used by EBM).
+
+    x: standardised numeric matrix with NaN for missing values, TRAINING rows only; y: 0 / 1.
+    """
+    from interpret.utils import measure_interactions
+    ranked = measure_interactions(x, y, interactions=n_pairs)
+    return [(int(i), int(j)) for (i, j), _ in list(ranked)[:n_pairs]]
+
+
+class PairFunctions(nn.Module):
+    """One small two-input network per feature pair: [B, P, 2 values + 2 missing flags] -> [B, P, K]."""
+
+    def __init__(self, n_pairs: int, hidden: int, n_causes: int):
+        super().__init__()
+        self.w1 = nn.Parameter(torch.randn(n_pairs, 4, hidden) * 0.5)
+        self.b1 = nn.Parameter(torch.zeros(n_pairs, hidden))
+        self.w2 = nn.Parameter(torch.randn(n_pairs, hidden, n_causes) * 0.1 / hidden ** 0.5)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        h = torch.nn.functional.gelu(torch.einsum("bpi,pih->bph", x, self.w1) + self.b1)
+        return torch.einsum("bph,phk->bpk", h, self.w2)
+
+
 class AdditiveHazardHead(nn.Module):
     def __init__(self, prep: TabularPrep, d_model: int, n_causes: int, hidden: int = 16,
                  token_hidden: int = 32, residual_hidden: int = 32, use_residual: bool = True, **_):
@@ -121,6 +157,10 @@ class AdditiveHazardHead(nn.Module):
         self.register_buffer("cat_offset", torch.tensor([0] + sizes[:-1], dtype=torch.long).cumsum(0))
         self.categorical = nn.Embedding(max(sum(sizes), 1), n_causes)   # one lookup table, offset per feature
         nn.init.zeros_(self.categorical.weight)
+        pairs = list(getattr(prep, "pairs", []))                         # chosen on training rows (see fit)
+        self.pair_names = [(prep.numeric[i], prep.numeric[j]) for i, j in pairs]
+        self.register_buffer("pair_index", torch.tensor(pairs, dtype=torch.long).reshape(-1, 2))
+        self.pair = PairFunctions(len(pairs), hidden, n_causes) if pairs else None
         self.token = nn.Sequential(nn.Linear(d_model, token_hidden), nn.GELU(), nn.Linear(token_hidden, n_causes))
         self.residual = nn.Sequential(nn.Linear(d_model, residual_hidden), nn.GELU(),
                                       nn.Linear(residual_hidden, n_causes))
@@ -141,11 +181,17 @@ class AdditiveHazardHead(nn.Module):
             0, enc["token_segment"], token)
         current = enc["term_segment"][rows, sem - 1]
         delta = self.residual(enc["repr"]) if self.use_residual else torch.zeros(B, K, device=sem.device)
-        parts = {"intercept": self.intercept(self.time_index(sem, day)), "recent": per_term[current],
-                 "residual": delta, **{part: tabular[i] for i, part in enumerate(PART_FAMILIES)}}
+        if self.pair is not None:
+            pair_in = torch.cat([tab["x_num"][:, self.pair_index], tab["x_missing"][:, self.pair_index].float()], dim=-1)
+            pair = self.pair(pair_in)                                    # [B, P, K]
+        else:
+            pair = torch.zeros(B, 0, K, device=sem.device)
+        parts = {part: tabular[i] for i, part in enumerate(PART_FAMILIES)}
+        parts["recent"] = parts["recent"] + per_term[current]           # summary features (if any) + event tokens
+        parts.update(intercept=self.intercept(self.time_index(sem, day)), interaction=pair.sum(dim=1), residual=delta)
         parts = {name: parts[name] for name in PARTS}
         logit = torch.stack(list(parts.values())).sum(dim=0)            # the logit IS the sum of the parts
-        return {"logit": logit, "parts": parts, "feature_contrib": feature, "token_contrib": token,
+        return {"logit": logit, "parts": parts, "feature_contrib": feature, "token_contrib": token, "pair_contrib": pair,
                 "current_segment": current, "residual_penalty": (delta ** 2).mean()}
 
 

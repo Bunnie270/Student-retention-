@@ -56,7 +56,8 @@ TEMPLATES = {"students": ["student_id", *STATIC_COLUMNS, *L.REAL_FEE_FLAGS],
              "enrolments": [*ENROLMENT_REQUIRED, "final_mark", "passed", "exam_sittings"],
              "terms": REQUIRED["terms"], **{name: list(dtypes) for name, dtypes in L.EVENT_TABLES.items()}}
 PART_LABELS = {"static": "Entry profile", "history": "Academic history", "recent": "This semester's marks and events",
-               "momentum": "Recent change", "non_academic": "Fees, sanctions and admin", "residual": "Unexplained remainder"}
+               "momentum": "Recent change", "non_academic": "Fees, sanctions and admin", "interaction": "Combinations of factors",
+               "residual": "Unexplained remainder"}
 
 
 @dataclass
