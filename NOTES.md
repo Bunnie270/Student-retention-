@@ -1257,3 +1257,96 @@ retrained on 2026-12-06 with the penalty only are kept in `artifacts/stride_befo
 - CatBoost remains ahead on AUPRC at the headline checkpoint.
 - The NOTES entries T10-T18 above still describe the first (searched-penalty) results in
   `results/l2_tuned/`; updated numbers follow when the queue is done.
+
+---
+
+## T19: faithfulness and stability checks (2026-12-08)
+
+Run with the final STRIDE setting (searched settings + `residual_l2 = 0.25` + current-term
+features in the head). The user asked for the tasks to be continued unattended.
+
+**Done**
+- `src/stride/explain/checks.py`, settings under `checks` in `configs/explain.yaml`,
+  `tests/test_explain_checks.py`. No retraining: the 25 saved models of each of the six runs.
+- Faithfulness: for every out-of-fold prediction the 1, 2 or 3 current-term events with the
+  largest stated |contribution| are hidden from the model and the logit is recomputed; the same
+  with random events of the same term. Rows with more events than are hidden only. Per seed,
+  then averaged; 95% bootstrap over students (500) for top minus random.
+- Stability: reasons = head features + current-term event types (59 in the real layer, 73 in
+  the semi layer), each centred on its mean over the run's development rows, so that a constant
+  offset is not a reason. Top reasons = 5 largest in absolute value. Compared between seeds and
+  between consecutive checkpoints of a student (seed-averaged explanation). Reference: another
+  student at the same checkpoint.
+- Tested: reasons agree with the T18 breakdown and add up to its `recent` part; hiding events
+  leaves earlier terms and the tabular parts unchanged; hiding nothing changes nothing.
+- Outputs: `results/explanation_faithfulness.csv`, `explanation_stability_seeds.csv`,
+  `explanation_stability_checkpoints.csv`. Per-seed values in `artifacts/explain_checks/`.
+
+**Faithfulness: mean |change in logit| when events are hidden (all checkpoints)**
+
+| run | hidden | top events | random events | ratio | top larger | correlation stated / actual | same direction |
+|---|---|---|---|---|---|---|---|
+| real, main label, flags | 1 | 0.274 | 0.075 | 3.6 | 87% | 0.96 | 99% |
+| | 3 | 0.358 | 0.185 | 1.9 | 76% | 0.94 | 94% |
+| real, two-semester label | 1 | 0.037 | 0.017 | 2.2 | 80% | 0.87 | 98% |
+| semi, academic cause | 1 | 0.160 | 0.028 | 5.6 | 87% | 0.91 | 96% |
+| semi, admin cause | 1 | 0.136 | 0.026 | 5.2 | 88% | 0.92 | 96% |
+
+- Top minus random, real main label, 1 event: +0.198 [+0.195, +0.201]. Every interval in the
+  table file excludes zero.
+- By checkpoint (real, 1 event): ratio 3.2 at Seq1 (6.6 events visible), 4.1 at Seq2 (13.1),
+  4.6 at the exam (19.7). With 3 of about 6 events hidden at Seq1 the ratio is 1.04: half the
+  term is gone either way.
+- Without fee flags the same (ratio 3.7).
+
+**Stability between seeds (top-5 overlap; 1 = the same five reasons)**
+
+| run | two seeds | flagged only | one seed vs the 5-seed average | another student |
+|---|---|---|---|---|
+| real, main label, flags | 0.55 [0.54, 0.55] | 0.75 | 0.67 | 0.31 |
+| real, two-semester label | 0.57 | 0.80 | 0.69 | 0.34 |
+| semi, academic cause | 0.50 | 0.65 | 0.64 | 0.23 |
+| semi, admin cause | 0.42 | 0.58 | 0.56 | 0.21 |
+
+- Same first reason between two seeds: 53% overall and 93% for flagged students (real, main
+  label); 44% and 51% for the academic cause in the semi layer.
+- Spearman over all reasons: 0.75 between two seeds, 0.87 against the average (real, main).
+
+**Stability across consecutive checkpoints (seed-averaged explanation)**
+
+| run | within a semester: top-5 overlap / same first reason | into the next semester | another student |
+|---|---|---|---|
+| real, main label, flags | 0.80 / 81% | 0.40 / 48% | 0.28 |
+| real, two-semester label | 0.89 / 79% | 0.54 / 51% | 0.34 |
+| semi, academic cause | 0.75 / 71% | 0.38 / 29% | 0.23 |
+| semi, admin cause | 0.77 / 72% | 0.47 / 38% | 0.19 |
+| semi, two-semester label | 0.88 / 88% | 0.46 / 38% | 0.20 |
+
+- Flagged students (real, main label): 0.85 overlap, same first reason 95% at the next checkpoint.
+- The mean change in the risk (logit) is 0.74 within a semester and 1.90 into the next one
+  (real, main label): the explanation moves most where the prediction moves most.
+
+**Reading**
+- The event contributions are faithful: hiding the events the model names changes the
+  prediction several times more than hiding random ones, almost always in the stated direction,
+  and by about the stated amount.
+- Explanations are continuous within a semester and are largely rebuilt when a new semester
+  starts (new marks replace the old term's; last term moves into history). They stay well above
+  the between-student reference. For the thesis: the explanation follows the progression, it
+  does not carry one story from term to term.
+- Seed stability is moderate. Two training runs agree on about half of the top five reasons for
+  an average student, and on three quarters (and on the first reason 93% of the time) for flagged
+  students in the real layer. The DSS shows the 5-seed average, which each seed agrees with more
+  closely (0.67; flagged 0.83).
+
+**Open issues**
+- Low seed agreement for unflagged students: their contributions are small and close together,
+  so the order of the top reasons is easily swapped. A single-seed explanation should not be
+  shown; the average should.
+- Deletion covers events only. Tabular feature contributions are exact by construction, which is
+  not the same as being causal.
+- Centring: T18's parts are not centred (they sum to the logit as trained). The parts have
+  non-zero means (for example `recent` -1.8 in the real layer), so T18's shares measure distance
+  from zero, not from the average student. T20 should state which it uses.
+- Events of earlier terms have no stated contribution (they act through the residual only,
+  which is now near zero).

@@ -10,3 +10,9 @@ residual_penalty:
   bases: [real_flags, real_flags_h]
   values: [0.025, 0.25, 2.5]
   bootstrap: {n: 500, seed: 7}
+# T19: faithfulness (deletion of events) and stability of the top reasons.
+checks:
+  delete: [1, 2, 3]             # number of current-term events hidden: top-contributing against random
+  top_k: 5                      # the top reasons of a prediction
+  seed: 7                       # random deletions and the other-student reference
+  bootstrap: {n: 500, seed: 7}
