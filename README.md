@@ -98,7 +98,9 @@ an empty `artifacts/` folder.
 - **Student**: risk over the checkpoints, the explanation breakdown, the top reasons and the
   events of the semester up to the checkpoint.
 - **Fairness audit**: the latest audit tables.
-- **Score uploaded students**: drop in CSV files and score them with the trained models.
+- **Score uploaded students**: drop in CSV files and score them with the trained models. Two ready-made
+  sets that mimic an institution's export are in `demo_uploads/` (unseen students, anonymous ids, cut off at
+  a checkpoint, no outcomes); `python -m stride.app.unseen all` rebuilds and checks them.
 
 The cohort and student pages show simulated students only (semesters 3-6), and every page says
 so. Disciplinary records are not an input of the routing rule and are never a reason to

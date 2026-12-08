@@ -62,6 +62,9 @@ def show_results(result: pd.DataFrame, info: dict) -> None:
     a.metric("Students scored", f"{len(result):,}")
     b.metric("Flagged at 10% capacity", f"{flagged10:,}")
     c.metric("Flagged at 20% capacity", f"{flagged20:,}")
+    if info.get("not_scored"):
+        st.warning(f"{info['not_scored']:,} students in the students file have no course-unit rows in this semester "
+                   "and were not scored. Check whether they are enrolled.")
     st.caption(
         f"Average of {info['n_models']} trained models ({info['runs']['main']}); trained on {result['trained_on'].iloc[0]}. "
         f"A student is flagged when their risk is above the level that marked the top 10% "

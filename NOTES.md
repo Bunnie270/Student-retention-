@@ -1927,3 +1927,56 @@ again. **No model, setting or analysis may be changed on the strength of these r
 - TabPFN not run: not installed, real-layer folds have about 16,500 training rows against the
   roughly 10,000 it is built for, no GPU, gated weights download. Left to the user.
 - README updated for the holdout result.
+
+---
+
+## Unseen upload sets: testing the trained models without retraining (2026-12-09)
+
+Asked for by the user: a dataset that mimics an institution's upload, without outcomes.
+
+**Done**
+- `src/stride/app/unseen.py` (`make`, `check`, `all`), `unseen` in `configs/app.yaml`,
+  `tests/test_unseen.py`. Nothing is trained.
+- Students: the holdout students. They are real and no saved model was trained on them (the
+  app scores with the 25 cross-validation models of each run). Genuinely new real students
+  cannot be created; this is the closest honest stand-in. The holdout had already been used
+  once for the final test; here it only supplies inputs, and nothing is tuned on the result.
+- Each set is an export "as of" a checkpoint: new anonymous ids (U0001...), earlier semesters in
+  full, the current semester only up to the checkpoint (later marks, final marks and later
+  events left out), no later semester, no outcomes, no audit attributes.
+  - `demo_uploads/institution_A_semester2_after_seq1/` (real layer, 841 students)
+  - `demo_uploads/institution_B_semester5_after_seq2/` (simulated semesters: method
+    demonstration, 634 students)
+- Answer keys are kept outside the upload folders, in `artifacts/unseen_key/` (not in git).
+- `check` scores the files through the upload page's own code (read, validate, convert, score)
+  and compares with the key: `results/unseen_upload_check.csv`, `unseen_upload_scores.csv`.
+- Upload page: now says how many students in the students file have no course-unit rows in the
+  chosen semester and were therefore not scored (they were skipped silently before).
+
+**Key numbers**
+
+| set | label | students | dropouts | AUROC | AUPRC | caught in top 10% / 20% |
+|---|---|---|---|---|---|---|
+| A: semester 2 after Seq1 (real) | this semester | 802 | 86 | 0.985 | 0.878 | 74% / 99% |
+| | within two semesters | 802 | 195 | 0.906 | 0.809 | 37% / 67% |
+| B: semester 5 after Seq2 (simulated) | this semester | 634 | 23 | 0.996 | 0.960 | 96% / 100% |
+| | within two semesters | 475 | 33 | 0.988 | 0.927 | 91% / 97% |
+
+- Set A agrees with the holdout test at the same checkpoint (AUROC 0.986 [0.979, 0.992], AUPRC
+  0.877), although the models differ: there, models retrained on all development students;
+  here, the saved cross-validation models, untouched.
+- Calibration carries over: mean predicted risk 10.9% against 10.7% observed in set A, 3.9%
+  against 3.6% in set B.
+- Flags by the project's own threshold: 11.4% of set A and 12.0% of set B are flagged "top 10%",
+  so a threshold learned on one cohort flags roughly, not exactly, a tenth of another.
+- 39 of the 841 students of set A have no course-unit rows at all (the `curricular_missing`
+  students) and cannot be scored. None of them left in that semester.
+- Tested: no outcome or audit column in any file; ids anonymous; only holdout students; nothing
+  dated after the checkpoint; and the scores from the cut-off files equal the scores from the
+  same students' complete records to 1e-6.
+
+**Limits**
+- Same institution and cohort as the training data: this tests unseen students, not a new
+  institution. Another institution's coding of entry attributes, marks and fees would differ.
+- Set B is simulated, as everything in semesters 3-6.
+- An institution that uploads students without course-unit rows gets no score for them.

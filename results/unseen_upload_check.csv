@@ -1,0 +1,5 @@
+set,layer,sem_in_programme,checkpoint,label,model,students,events,auroc,auprc,recall_top10,recall_top20,not_scored,mean_risk,observed_rate,flagged_by_project_threshold
+institution_A_semester2_after_seq1,real,2,seq1,y_dropout,real_flags,802,86,0.9849,0.8779,0.7442,0.9884,39,0.1094,0.1072,0.1135
+institution_A_semester2_after_seq1,real,2,seq1,y_dropout_h,real_flags,802,195,0.9061,0.8087,0.3692,0.6718,39,0.2365,0.2431,
+institution_B_semester5_after_seq2,semi,5,seq2,y_dropout,semi_flags,634,23,0.9964,0.9601,0.9565,1.0,0,0.0391,0.0363,0.1199
+institution_B_semester5_after_seq2,semi,5,seq2,y_dropout_h,semi_flags,475,33,0.9875,0.9269,0.9091,0.9697,0,0.0692,0.0695,

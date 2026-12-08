@@ -6,3 +6,10 @@ routing:                        # share of the predicted dropout risk that is fe
   financial_aid_from: 0.60      # at or above: financial aid
   adviser_up_to: 0.40           # at or below: academic adviser; in between: both
 top_reasons: 5
+# Upload sets that mimic an institution's export (python -m stride.app.unseen): the holdout students,
+# anonymised, cut off at a checkpoint, without outcomes or audit attributes.
+unseen:
+  seed: 7
+  sets:
+    - {name: institution_A_semester2_after_seq1, sem: 2, checkpoint: seq1}     # real layer
+    - {name: institution_B_semester5_after_seq2, sem: 5, checkpoint: seq2}     # simulated semesters: method demonstration

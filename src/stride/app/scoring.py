@@ -330,7 +330,9 @@ def score(ds: L.Dataset, sem: int, checkpoint: str) -> pd.DataFrame:
     out["main_driver"] = [PART_LABELS[PARTS[1:][j]] for j in contributions.argmax(axis=1)]
     out["model"] = runs["main"]
     out["trained_on"] = "real records (semesters 1-2)" if sem in L.REAL_SEMESTERS else "simulated semesters (method demonstration)"
-    out.attrs.update(thresholds=thresholds, n_models=main["n_models"], fee_flags=fee_flags, runs=runs)
+    # students in the upload without any course-unit row in this semester cannot be scored
+    not_scored = int((~ds.students["student_id"].isin(ids)).sum())
+    out.attrs.update(thresholds=thresholds, n_models=main["n_models"], fee_flags=fee_flags, runs=runs, not_scored=not_scored)
     return out.sort_values("risk_this_semester", ascending=False, kind="stable").reset_index(drop=True)
 
 
