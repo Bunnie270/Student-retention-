@@ -1,0 +1,4 @@
+run,layer,model,features,n,auroc,auprc
+real_flags,real,"catboost, recourse features",38,20706,0.9769,0.807
+real_noflags,real,"catboost, recourse features",36,20706,0.9761,0.8033
+semi_flags,semi,"catboost, recourse features",51,32025,0.9903,0.8885

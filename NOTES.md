@@ -1500,7 +1500,8 @@ from an earlier entry, this entry is the current one.
   T10 training (6 runs x 25 fits), T12 sensitivity and evaluation, T13, T14, T15, T18, T17,
   T11 (20 ablation runs), T16. Comparison models were not retrained (unchanged).
 - Every regenerated table was compared with its archived version.
-- Full test suite rerun (result below).
+- Full test suite rerun on the regenerated results: 275 tests, no failures, none skipped (the
+  saved-results test of T22 was left out because its run had not finished).
 
 **Accuracy (T10, T12), STRIDE, with fee flags**
 
@@ -1594,3 +1595,79 @@ from an earlier entry, this entry is the current one.
   and give the first-setting results as the comparison that motivated the change.
 - The upload page scores with the models in `artifacts/stride/`, which are now the final ones.
 - Holdout (20%) still untouched.
+
+---
+
+## T22: recourse with DiCE (2026-12-08)
+
+**Done**
+- `src/stride/explain/recourse.py`, `recourse` in `configs/explain.yaml`, `tests/test_recourse.py`.
+- Cases: students with STRIDE's risk flag at Seq1 or Seq2, looked at the next checkpoint of the
+  same semester (Seq2 or exam). Target: risk below that checkpoint's flag threshold.
+- Actionable only: the mean mark at the next assessment (0-20), units missed at it (0 to units
+  enrolled), and the unpaid fee share (down to 0; dated fees exist in semesters 3-6 only).
+  Frozen: entry profile, past semesters, marks already obtained this semester, sanctions, the
+  undated real fee flags.
+- Design decision (mine, the user was away): DiCE runs on a tabular **recourse model**, not on
+  STRIDE. STRIDE reads events, and a counterfactual has to be a consistent state. The recourse
+  model is CatBoost (T7 settings) without the nine features derived from current marks or tied
+  to the fee balance, cross-fitted on the project folds. DiCE: random sampling, 5 counterfactuals
+  per student, the one with the lowest mark kept. An exact scan over the mark (no absence, no
+  unpaid fee) checks whether any recourse exists.
+- Feasible = a counterfactual whose mark is at most 4 points above the mean of the student's
+  previous assessment this semester.
+- Outputs: `results/recourse_cases.csv`, `recourse_groups.csv`, `recourse_gaps.csv`,
+  `recourse_model.csv`.
+
+**Recourse model against the full CatBoost (pooled, out-of-fold)**
+
+| layer | AUROC recourse / full | AUPRC recourse / full |
+|---|---|---|
+| real, flags | 0.977 / 0.982 | 0.807 / 0.837 |
+| real, no flags | 0.976 / 0.981 | 0.803 / 0.828 |
+| semi (demonstration) | 0.990 / 0.993 | 0.889 / 0.908 |
+
+**Key numbers**
+
+| | real, flags | real, no flags | semi (demonstration) |
+|---|---|---|---|
+| cases (flagged at the previous checkpoint) | 1,382 (560 students) | 1,382 | 2,138 (977 students) |
+| already below the threshold at the next checkpoint | 8.8% | 8.3% | 11.4% |
+| of the rest: any recourse exists (exact scan) | 8.2% [6.4, 9.9] | 9.9% | 10.7% [9.1, 12.8] |
+| DiCE finds a counterfactual | 9.3% [7.4, 11.0] | 10.7% | 9.8% [8.2, 11.7] |
+| feasible (at most +4 points) | 5.2% [3.9, 6.6] | 6.9% | 9.0% [7.3, 10.9] |
+| mark needed / gain over the previous assessment | 10.5 / +3.8 | 10.0 / +3.2 | see below |
+
+- DiCE and the exact scan agree on 99% of cases (19 found by DiCE only, 25 by the scan only).
+- By checkpoint (real, flags; share with a counterfactual): semester 1 Seq2 20%, semester 1 exam
+  11%, semester 2 Seq2 5%, semester 2 exam 2%. Semi: 20% at semester 3 Seq2 down to 2% at the
+  semester 6 exam. The later in the semester and in the programme, the less can be changed.
+- Semi layer: 73% of the counterfactuals pay down the fee balance; with the fee paid, the mark
+  asked for is low (mean 5.4), so a "mark needed" is not meaningful there. In the real layer no
+  fee action exists and every counterfactual is a higher mark (5% also fewer absences).
+- By group (real, flags): gender, feasible 4.7% vs 5.9%, -1.2 points [-3.9, +1.3]; recourse
+  exists -2.1 [-5.6, +1.4]. Marital (other - single): feasible 8.9% vs 4.5%, +4.4 [+0.5, +8.6]
+  with fee flags, but +2.6 [-1.9, +7.1] without them.
+  Semi: gender +1.8 [-1.4, +5.2], marital +4.1 [-2.0, +10.0]. International and special needs:
+  below 30 students with a case, marked.
+
+**Reading**
+- For a student who is already flagged, the next assessment alone rarely lifts the flag: about
+  one in ten has any counterfactual, one in twenty a feasible one in the real layer. The flag
+  rests mostly on what is already fixed (marks so far this semester, the record).
+- Recourse shrinks with time: it is largest at the first flag of semester 1 and almost gone by
+  the semester 2 exam. For the DSS this argues for acting on the first flag.
+- Where fees are dated (simulation), the usual recourse is financial, which supports routing
+  fee-driven risk to financial aid (T23).
+- Feasibility does not differ by gender. For non-single students it is higher with the fee
+  flags and not reliably so without them: no firm difference.
+
+**Open issues**
+- Recourse is computed on a tabular stand-in, not on STRIDE. A counterfactual is therefore a
+  statement about the comparison model's flag; it is not checked against STRIDE.
+- The horizon is one assessment. Recourse over a whole semester (several assessments) or into
+  the next semester is not covered.
+- "Lowest mark" picks the fee-paying counterfactual when one exists; other selection rules
+  would describe the semi layer differently.
+- DiCE's random method gives valid, not minimal, counterfactuals; the needed mark is an upper
+  estimate (the exact scan gives the lower one in `min_mark_exact`).
