@@ -1598,7 +1598,7 @@ from an earlier entry, this entry is the current one.
 
 ---
 
-## T22: recourse with DiCE (2026-12-08)
+## T22: recourse with DiCE, first version on a CatBoost stand-in (2026-12-08) - SUPERSEDED, see "T22 redone on STRIDE"
 
 **Done**
 - `src/stride/explain/recourse.py`, `recourse` in `configs/explain.yaml`, `tests/test_recourse.py`.
@@ -1790,3 +1790,72 @@ from an earlier entry, this entry is the current one.
   unticked); it was not edited.
 - Still open from earlier: the holdout evaluation (once, at the end), TabPFN, and the
   user's wish to revisit T14.
+
+---
+
+## T22 redone on STRIDE: recourse with DiCE without a stand-in model (2026-12-08)
+
+The user did not want another model next to STRIDE. This replaces the first version; its
+numbers (recourse for about 1 in 10) described the CatBoost stand-in, not STRIDE, and are withdrawn.
+`results/recourse_model.csv` is removed.
+
+**Done**
+- `src/stride/explain/recourse.py` rewritten, `tests/test_recourse.py` rewritten, `recourse` in
+  `configs/explain.yaml`. No model other than STRIDE (tested).
+- A counterfactual is written into a copy of the student's records and STRIDE's inputs are
+  rebuilt with the project's own builders (features and event tokens). It is scored by the five
+  STRIDE models that did not train on the student and compared with STRIDE's flag threshold.
+  An unchanged copy reproduces the cross-validated risk (largest difference 0.00005).
+- Actionable: mean mark at the next assessment (every unit shifted by the same amount, clipped
+  to 0-20); attending the units that were missed (they get the target mark); paying the
+  outstanding fees on the checkpoint day (semi layer). Frozen: everything dated earlier (tested:
+  entry profile, history, Seq1 marks, sanctions and fee flags do not change).
+- STRIDE is evaluated on a grid per student (mark 0 to 20 in steps of 1, attend yes/no, pay
+  yes/no; kept in `artifacts/recourse/`) and DiCE (random sampling) searches it; the lowest-mark
+  counterfactual is kept. DiCE and the complete grid agree on every case.
+- Two readings of reachability: `feasible` (needed mark at most 4 points above the previous
+  assessment's mean) and `within_observed` (at most the 95th percentile of the gains flagged
+  students actually made: +2.0 points in the real layer, +1.8 in the semi layer).
+- Same cases as before: 1,382 (real, 560 students) and 2,138 (semi, 977 students).
+
+**Key numbers (of the flagged students still above the threshold at the next checkpoint)**
+
+| | real, flags | real, no flags | semi (demonstration) |
+|---|---|---|---|
+| already below the threshold | 10.1% | 9.7% | 12.1% |
+| a counterfactual exists | 98.4% [97.3, 99.2] | 98.2% | 81.6% [79.6, 83.8] |
+| feasible (at most +4 points) | 43.3% [40.7, 46.1] | 42.3% | 47.6% [44.8, 50.4] |
+| within what flagged students actually achieved | 12.3% [10.6, 14.4] | 12.3% | 21.8% [19.6, 24.1] |
+| mark needed / gain over the previous assessment | 11.3 / +4.7 | 11.3 / +4.7 | 12.7 / +3.8 |
+
+- By checkpoint, real layer (feasible / within observed): semester 1 Seq2 35% / 10%, semester 1
+  exam 56% / 17%, semester 2 Seq2 29% / 9%, semester 2 exam 54% / 13%.
+- Semi layer: a counterfactual exists for 97% at the semester 3 exam, falling to 71% at
+  semester 6 Seq2; 307 of the 1,535 counterfactuals belong to students with unpaid fees.
+- What actually happened to the flagged students (real layer, flags): 952 of 1,382 stayed
+  within 1 point of their previous assessment, 60 gained 2 to 4 points, 3 gained more than 4,
+  and 5 reached a mean of 10. The flag went off for 9% of those within 1 point, 18% of those who
+  gained 1 to 2 and 30% of those who gained 2 to 4.
+- By group (real, flags): a counterfactual exists equally often (gender +1.2 points
+  [-0.6, +3.2]) and `feasible` does not differ (-3.6 [-8.5, +1.7]). `within_observed` is lower
+  for men, 10.4% vs 14.6% (-4.2 [-8.1, -0.6]); without fee flags -3.5 [-7.5, +0.2]. Marital: no
+  difference. Semi layer: no group difference.
+
+**Reading**
+- STRIDE says almost every flagged student could clear the flag with a high enough mark at the
+  next assessment (about 11 out of 20). STRIDE is additive: a higher mark lowers the risk
+  whatever came before.
+- That answer is mostly an extrapolation. Flagged students almost never make such jumps in this
+  data (5 of 1,382 reached 10), so the model is not tested there. Within the range that does
+  occur, about one in eight has recourse in the real layer and one in five in the semi layer.
+- The stand-in gave "one in ten" for a different reason: a tree model does not extend a trend
+  beyond the data. The two models agree where there is data and differ where there is none.
+- For the thesis: report `within_observed` as the recourse rate and the 98% as what the model
+  would say beyond the data, with this caveat. Recourse statements about within-semester marks
+  also rest on course-level marks that are generated, even in the real layer.
+
+**Open issues**
+- The even shift over units and "a missed unit gets the target mark" are assumptions.
+- One assessment ahead only.
+- The gender difference in `within_observed` (men about 4 points lower) is borderline and
+  disappears without the fee flags; not established.

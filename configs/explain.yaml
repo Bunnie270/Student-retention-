@@ -31,16 +31,18 @@ flags:
   absent_recover: 0.20          # ... and the absent share is back below this much above the own past share
   min_episodes: 30              # a group comparison with fewer episodes on either side is marked
   bootstrap: {n: 500, seed: 7}
-# T22: recourse with DiCE for students with STRIDE's risk flag at the previous checkpoint.
-# Only the next assessment (mark, absences) and the fee balance may change; past grades are frozen.
+# T22: recourse with DiCE on STRIDE itself, for students with STRIDE's risk flag at the previous checkpoint.
+# Only the next assessment (mark, attendance) and the outstanding fees may change; past grades are frozen.
 recourse:
   runs:
-    - {name: real_flags, layer: real, fee_flags: true}
-    - {name: real_noflags, layer: real, fee_flags: false}
-    - {name: semi_flags, layer: semi, fee_flags: true}
+    - {name: real_flags, layer: real}
+    - {name: real_noflags, layer: real}
+    - {name: semi_flags, layer: semi}
+  mark_step: 1.0                # grid of the mean mark at the next assessment on which STRIDE is evaluated
   total_cfs: 5                  # counterfactuals asked of DiCE per student; the lowest mark is kept
   sample_size: 500              # DiCE random sampling: candidates per student
   max_mark_gain: 4.0            # feasible: needed mark at most this far above the previous assessment's mean
+  observed_quantile: 0.95       # within_observed: needed gain at most this quantile of the gains flagged students made
   min_students: 30              # a group comparison with fewer students on either side is marked
   seed: 7
   bootstrap: {n: 500, seed: 7}

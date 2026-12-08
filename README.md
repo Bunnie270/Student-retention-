@@ -131,8 +131,8 @@ Fairness and explanations
 - Explanations show where the model's risk comes from, not what causes dropout.
 - Explanations differ between training seeds for low-risk students; the prototype shows the
   5-seed average.
-- Recourse is computed on a tabular stand-in (CatBoost), not on STRIDE, and looks one
-  assessment ahead only.
+- Recourse is computed on STRIDE itself but looks one assessment ahead only, and a change in
+  the mean mark is assumed to be spread evenly over the units.
 - Anomaly flags are rare, and the real layer has a single semester in which they can occur.
 - The discipline-bias test uses one bias level and one simulation seed.
 

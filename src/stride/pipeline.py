@@ -44,7 +44,7 @@ STEPS = [
     ("checks", "T19", "stride.explain.checks", ["all"], "10 min"),
     ("disparity", "T20", "stride.explain.disparity", [], "1 min"),
     ("flags", "T21", "stride.explain.flags", [], "1 min"),
-    ("recourse", "T22", "stride.explain.recourse", [], "15 min"),
+    ("recourse", "T22", "stride.explain.recourse", [], "12 min"),
     ("thesis", "T24", "stride.eval.thesis", [], "1 min"),
 ]
 # The experiments behind the two adopted settings; they train with the EARLIER settings on purpose.
