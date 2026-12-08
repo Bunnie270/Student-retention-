@@ -38,7 +38,7 @@ on day 135. Pass mark 10/20.
 4. **Real fee flags are undated**, so every real-layer result is run with and without them.
 5. **Forced trajectories** are included by default and excluded in a sensitivity run.
 6. **Split by student**: stratified 5-fold cross-validation grouped by student; 20% of students
-   are held out and have not been used.
+   are held out and were used once, for the final test.
 7. **Reproducible**: fixed seeds, 5 seeds for STRIDE, results as CSV in `results/`, settings in
    `configs/`.
 
@@ -121,8 +121,11 @@ Model
 - With the final setting the transformer encoder does not contribute to the prediction (its
   only path is a residual that is penalised to near zero). STRIDE is in effect an additive
   model over features and attention-weighted events; its accuracy matches logistic regression
-  and EBM, and CatBoost is ahead on precision at the headline checkpoint.
-- The 20% holdout has not been evaluated. All reported numbers are cross-validated.
+  and EBM. CatBoost is ahead on precision at the headline checkpoint in cross-validation, which
+  the holdout does not confirm.
+- The 20% holdout was evaluated once at the end (`python -m stride.eval.holdout`, which refuses to run
+  again). It confirms the cross-validated results: AUROC 0.965 [0.950, 0.978] at the semester 1 exam.
+  It has only 44 dropouts at that checkpoint, so its intervals are wide.
 - TabPFN (optional comparison model) was not run.
 
 Fairness and explanations

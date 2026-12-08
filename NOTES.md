@@ -1859,3 +1859,71 @@ numbers (recourse for about 1 in 10) described the CatBoost stand-in, not STRIDE
 - One assessment ahead only.
 - The gender difference in `within_observed` (men about 4 points lower) is borderline and
   disappears without the fee flags; not established.
+
+---
+
+## Holdout evaluation: the final test, done once (2026-12-08)
+
+Approved by the user. Hard rule 6: the 20% holdout (885 students) was not used for anything
+before this. The script was committed before it was run (commit 23b8f49) and refuses to run
+again. **No model, setting or analysis may be changed on the strength of these results.**
+
+**Done**
+- `src/stride/eval/holdout.py`, `tests/test_holdout.py` (the code path was tested on a pretend
+  holdout made of development students).
+- Every model trained once on all development students with the settings in `configs/`:
+  STRIDE (final setting, 5 seeds, hazards averaged), logistic regression, EBM, CatBoost. Six
+  runs: real layer with and without fee flags, semi layer, both labels.
+- Evaluated with the T12 metrics and bootstrap (1,000 resamples of students).
+- Outputs: `results/holdout_predictions.csv`, `accuracy_holdout_{real,semi}.csv`,
+  `accuracy_differences_holdout_{real,semi}.csv`, `holdout_vs_cv.csv`.
+
+**STRIDE, with fee flags: holdout against cross-validation**
+
+| scope | measure | holdout | cross-validation |
+|---|---|---|---|
+| semester 1 exam (885 students, 44 dropouts) | AUROC | 0.965 [0.950, 0.978] | 0.963 |
+| | AUPRC | 0.566 [0.422, 0.721] | 0.581 |
+| | recall, top 10% | 82% [69, 94] | 87% |
+| | ECE | 0.002 | 0.006 |
+| real layer, all checkpoints | AUROC / AUPRC | 0.982 [0.975, 0.987] / 0.818 [0.760, 0.867] | 0.980 / 0.787 |
+| real layer, two-semester label | AUROC | 0.900 [0.877, 0.923] | 0.907 |
+| semi layer (demonstration) | AUROC / AUPRC | 0.992 / 0.926 [0.893, 0.953] | 0.992 / 0.907 |
+
+- Of the 200 holdout-against-CV comparisons in `holdout_vs_cv.csv` (4 models, 5 metrics), the
+  cross-validated value lies inside the holdout interval in 94%. The exceptions are ECE values
+  near zero (STRIDE and logreg on the two-semester label; holdout ECE 0.02 against 0.01) and
+  EBM, which does slightly better on the holdout.
+- Semester 1 exam, all models (AUROC): STRIDE 0.965, CatBoost 0.965, logreg 0.964, EBM 0.961.
+  AUPRC: CatBoost 0.587, STRIDE 0.566, logreg 0.510, EBM 0.466.
+- STRIDE minus CatBoost, semester 1 exam AUPRC: -0.021 [-0.144, +0.108]. In cross-validation it
+  was -0.116 [-0.182, -0.058]; CatBoost's own AUPRC there is 0.587 on the holdout against 0.697
+  in cross-validation. The holdout does not confirm CatBoost's lead, and with 44 dropouts it
+  cannot rule it out either.
+- STRIDE minus EBM: AUPRC +0.100 [+0.011, +0.210] at the semester 1 exam, +0.038
+  [+0.003, +0.073] over all checkpoints.
+- Two-semester label, real layer, all checkpoints (AUROC): STRIDE above CatBoost by +0.016
+  [+0.004, +0.029] and above EBM by +0.015 [+0.001, +0.030]; level with logreg (+0.008
+  [-0.001, +0.018]).
+
+**Reading**
+- The cross-validated results hold on students the models never saw: the estimates did not
+  come from tuning to the development students.
+- On the holdout the four models are indistinguishable in ranking at the headline checkpoint.
+  STRIDE is at least as accurate as the glass-box alternatives and gives a complete breakdown.
+- Calibration on the two-semester label is a little worse on the holdout than in
+  cross-validation (ECE about 0.02).
+
+**Limits**
+- 44 dropouts at the headline checkpoint: intervals are wide (AUPRC +/- 0.15).
+- The holdout students come from the same cohort and institution; this is not a test on new
+  intakes or elsewhere.
+- Fairness and explanation analyses were not repeated on the holdout: its groups are too small
+  (about 22 dropouts per gender at the headline checkpoint).
+- ECE's percentile interval can sit above the point value near zero (as noted in T12).
+
+## Housekeeping (2026-12-08)
+- `CLAUDE.md`: STRIDE described as built, status line added, tasks ticked; hard rules untouched.
+- TabPFN not run: not installed, real-layer folds have about 16,500 training rows against the
+  roughly 10,000 it is built for, no GPU, gated weights download. Left to the user.
+- README updated for the holdout result.

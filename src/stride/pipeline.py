@@ -15,7 +15,7 @@ Not part of the pipeline
   - the hyperparameter search: its outcome is kept in configs/stride_best_{real,semi}.yaml
     (`python -m stride.models.train search` repeats it);
   - results/l2_tuned/: the archived results of the first STRIDE setting, kept for comparison;
-  - the 20% holdout students, which no step touches.
+  - the final test on the 20% holdout students (stride.eval.holdout): done once, it refuses to run again.
 """
 from __future__ import annotations
 
