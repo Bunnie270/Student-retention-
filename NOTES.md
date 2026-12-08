@@ -1194,7 +1194,7 @@ Pooled AUROC changes are at most -0.0009 and their intervals touch or include ze
 
 ---
 
-## Adopted setting: residual_l2 = 0.25 (decided by the user, 2026-12-06) — regeneration IN PROGRESS
+## Adopted setting: residual_l2 = 0.25 (decided by the user, 2026-12-06) — regenerated, see "Final STRIDE setting" (2026-12-08)
 
 **Why** T18 follow-up: with the searched penalty (0.0025) 47% of flagged real-layer predictions
 had an incomplete explanation; 0.25 removes them for 0.004 AUROC at the semester-1 exam.
@@ -1483,3 +1483,114 @@ Final STRIDE setting; no retraining (out-of-fold predictions of the main-label r
   it is noisier there than later.
 - The flag is defined on marks and absences only; a sudden fee or conduct change does not raise it.
 - The thresholds are a design choice; no sensitivity run yet.
+
+---
+
+## Final STRIDE setting: T10-T18 regenerated, before and after (2026-12-08)
+
+**Read this first.** The entries T10-T18 above were written with the first setting (searched
+hyperparameters, residual penalty 0.0025). Their numbers are kept in `results/l2_tuned/`. The
+files in `results/` now come from the final setting:
+searched hyperparameters + `residual_l2 = 0.25` + current-term summary features in the head
+(`configs/stride.yaml`). T19 onwards use the final setting only. Where a number below differs
+from an earlier entry, this entry is the current one.
+
+**Done**
+- Queue of ten steps, run unattended 2026-12-07 10:28 to 2026-12-08 01:03, no failures:
+  T10 training (6 runs x 25 fits), T12 sensitivity and evaluation, T13, T14, T15, T18, T17,
+  T11 (20 ablation runs), T16. Comparison models were not retrained (unchanged).
+- Every regenerated table was compared with its archived version.
+- Full test suite rerun (result below).
+
+**Accuracy (T10, T12), STRIDE, with fee flags**
+
+| measure | first setting | final setting |
+|---|---|---|
+| semester 1 exam: AUROC | 0.960 [0.949, 0.969] | 0.963 [0.949, 0.974] |
+| semester 1 exam: AUPRC | 0.517 [0.448, 0.593] | 0.581 [0.510, 0.655] |
+| semester 1 exam: recall, top 10% | 80% [75, 87] | 87% [80, 92] |
+| semester 1 exam: ECE | 0.013 | 0.006 |
+| real pooled: AUROC / AUPRC | 0.979 / 0.786 | 0.980 / 0.787 |
+| real pooled, two-semester label: AUROC | 0.904 | 0.907 [0.897, 0.917] |
+| semi pooled (demonstration): AUROC / AUPRC | 0.991 / 0.893 | 0.992 / 0.907 |
+
+- Against the comparison models at the semester 1 exam (AUPRC, STRIDE minus model): logreg
+  +0.040 [-0.014, +0.088], EBM +0.025 [-0.046, +0.087], CatBoost -0.116 [-0.182, -0.058].
+  CatBoost stays ahead on AUPRC at the headline checkpoint.
+- Two-semester label, real pooled AUROC: level with logreg, above EBM (+0.016) and CatBoost (+0.025).
+- Sensitivity runs (real pooled AUROC): default 0.980, without forced 0.978, without
+  curricular_missing 0.979.
+
+**Ablations (T11): change in AUROC when a component is removed**
+
+| removed | real pooled | semester 1 exam | semi pooled |
+|---|---|---|---|
+| momentum features | -0.0007 [-0.0011, -0.0002] | -0.0001 | 0.0000 |
+| pass-mark persistence | -0.0001 | 0.0000 | +0.0001 |
+| non-academic features | n/a | n/a | -0.0176 [-0.0235, -0.0124] |
+| real fee flags | 0.0000 | -0.0010 [-0.0023, +0.0004] | -0.0003 [-0.0006, -0.0001] |
+| residual | 0.0000 | +0.0001 | 0.0000 |
+| cumulative-state token | 0.0000 | 0.0000 | 0.0000 |
+
+- Two-semester label: residual and state token 0.0000 in both layers (was up to -0.002).
+- With the first setting the residual was worth 0.004 AUROC and 0.055 AUPRC at the semester 1
+  exam. With the strong penalty it carries nothing, and the current-term features in the head
+  more than replace it.
+- Consequence for the thesis: in the final model the causal transformer reaches the prediction
+  only through the residual, which is now near zero. The final STRIDE is in effect an additive
+  model over features and attention-weighted events. Its accuracy does not depend on the
+  transformer or the state token; its explanations are complete by construction.
+
+**Fairness (T13-T17): conclusions unchanged**
+
+| finding (STRIDE, real layer, flags) | first setting | final setting |
+|---|---|---|
+| gender AUROC gap, semester 1 exam | -0.048 [-0.076, -0.022] | -0.042 [-0.076, -0.012] (0.935 vs 0.977) |
+| gender AUROC gap, semester 2 exam | -0.011 [-0.018, -0.004] | -0.010 [-0.017, -0.003] |
+| gender flag-rate gap, top 10%, pooled | +0.089 | +0.086 [+0.068, +0.105] |
+| gender FNR gap, top 10%, pooled | +0.007 [-0.054, +0.072] | +0.015 [-0.041, +0.076] |
+| two-semester label: gender FNR gap, top 10% | -0.102 [-0.157, -0.047] | -0.111 [-0.164, -0.057] |
+| dropouts never flagged, 10% capacity (T14) | 14% | 10% |
+| mean warning, 10% capacity (checkpoints) | 3.49 | 3.59 |
+| gender warning gap, standardised by exit semester | +0.10 [-0.21, +0.43] | +0.00 [-0.30, +0.34] |
+| two-semester flag: same gap | +0.36 [-0.01, +0.76] | +0.46 [+0.09, +0.86] |
+| risk gap at equal marks, sem 1 / sem 2 (T15) | -0.004 / +0.010 | -0.005 / +0.008 |
+| risk minus observed at equal marks, sem 1 | +0.024 [+0.013, +0.035] | +0.023 [+0.012, +0.034] |
+| probe AUROC for gender from the representation (T16) | 0.647 | 0.651 [0.632, 0.669] |
+| probe AUROC for gender from the risk score | 0.569 | 0.594 [0.572, 0.612] |
+| discipline bias: risk change of the 78 affected students (T17) | +0.0122 | +0.0116 [+0.0062, +0.0192] |
+
+- Semesters 3-6 (demonstration): gender AUROC gaps 0.000 to -0.002, none different from zero.
+- T14: the two-semester flag now gives men a longer warning with an interval that excludes
+  zero (with fee flags as well as without). Still no gap on the DSS flag.
+- T16: feature-matrix probes are identical (they do not involve STRIDE): gender 0.770,
+  marital 0.936. Representation and risk-score probes moved by at most 0.03 in the real layer
+  and 0.06 in the semi layer (marital, semester 6: 0.52 to 0.58); the reading is the same.
+- T17: sanction ratios are data, unchanged (1.55). The gender flag-rate gap now rises by
+  +0.0018 [+0.0006, +0.0031] under the bias (was +0.0003, interval including zero): still small.
+
+**Explanations (T18): the part that changed**
+
+| semester, main label, flags | static | history | recent | momentum | non-academic | residual | incomplete |
+|---|---|---|---|---|---|---|---|
+| 1 (real) | 22% | 12% | 59% | 3% | 5% | 0.1% | 0% |
+| 2 (real) | 15% | 30% | 40% | 12% | 4% | 0.1% | 0% |
+| 3 (semi, academic cause) | 12% | 13% | 39% | 18% | 17% | 0.1% | 0% |
+| 6 (semi, academic cause) | 11% | 24% | 36% | 16% | 13% | 0.1% | 0% |
+| 3 (semi, admin cause) | 16% | 19% | 15% | 10% | 40% | 0.1% | 0% |
+| 6 (semi, admin cause) | 16% | 23% | 18% | 9% | 33% | 0.0% | 0% |
+
+- No prediction is marked "explanation incomplete" in any of the six runs (largest residual
+  share 0.06; threshold 0.25). With the first setting 47% of flagged real-layer predictions were.
+- `recent` is now the largest part because the current-term summary features sit in it.
+- The progression reading of T18 holds: from semester 1 to 2 history rises from 12% to 30% and
+  momentum from 3% to 12% while static and recent fall; in semesters 3-6 history keeps growing
+  for academic dropout (13% to 24%).
+- Students who leave for a fee-related reason: the non-academic part is 68% of the contribution.
+- The score without the residual has the same AUROC as the full score in every run.
+
+**Open issues**
+- The thesis text should describe STRIDE as it now is (additive, transformer not contributing),
+  and give the first-setting results as the comparison that motivated the change.
+- The upload page scores with the models in `artifacts/stride/`, which are now the final ones.
+- Holdout (20%) still untouched.

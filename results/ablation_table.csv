@@ -1,0 +1,38 @@
+layer,base,ablation,removes,status,note,scope,n,events,auroc_full,auroc,d_auroc,auprc_full,auprc,d_auprc,brier_full,brier,d_brier,d_auroc_lo,d_auroc_hi,n_seeds,d_auroc_seed_mean,d_auroc_seed_sd
+real,real_flags,no_momentum,the momentum features,run,,all,20706.0,1560.0,0.98,0.9793,-0.0007,0.787,0.7876,0.0006,0.0282,0.0286,0.0003,-0.0011,-0.0002,5.0,-0.0006,0.0002
+real,real_flags,no_momentum,the momentum features,run,,sem1_exam,3539.0,176.0,0.963,0.9628,-0.0001,0.5808,0.5743,-0.0064,0.0285,0.0287,0.0001,-0.0008,0.0006,5.0,-0.0002,0.0009
+real,real_flags,no_persistence,the pass-mark persistence features (also inside the cumulative-state token),run,,all,20706.0,1560.0,0.98,0.9799,-0.0001,0.787,0.7884,0.0014,0.0282,0.0283,0.0001,-0.0003,0.0002,5.0,-0.0,0.0003
+real,real_flags,no_persistence,the pass-mark persistence features (also inside the cumulative-state token),run,,sem1_exam,3539.0,176.0,0.963,0.9629,-0.0,0.5808,0.5781,-0.0027,0.0285,0.0287,0.0001,-0.0006,0.0006,5.0,-0.0001,0.001
+real,real_flags,no_non_academic,"the dated non-academic features and the fee, payment, sanction and admin tokens",not_applicable,nothing to remove in this layer,,,,,,,,,,,,,,,,,
+real,real_flags,no_fee_flags,the undated real fee flags,reuse,same model as real_noflags,all,20706.0,1560.0,0.98,0.98,0.0,0.787,0.7862,-0.0008,0.0282,0.0283,0.0001,-0.0004,0.0005,5.0,-0.0,0.0001
+real,real_flags,no_fee_flags,the undated real fee flags,reuse,same model as real_noflags,sem1_exam,3539.0,176.0,0.963,0.962,-0.001,0.5808,0.5687,-0.012,0.0285,0.029,0.0004,-0.0023,0.0004,5.0,-0.0011,0.0009
+real,real_flags,no_residual,the neural residual delta,run,,all,20706.0,1560.0,0.98,0.98,0.0,0.787,0.7869,-0.0001,0.0282,0.0282,-0.0,-0.0,0.0,5.0,-0.0,0.0
+real,real_flags,no_residual,the neural residual delta,run,,sem1_exam,3539.0,176.0,0.963,0.963,0.0001,0.5808,0.5828,0.002,0.0285,0.0285,-0.0,-0.0,0.0002,5.0,0.0,0.0001
+real,real_flags,no_state_token,the cumulative-state token,run,,all,20706.0,1560.0,0.98,0.98,0.0,0.787,0.7871,0.0001,0.0282,0.0282,-0.0,-0.0,0.0,5.0,0.0,0.0
+real,real_flags,no_state_token,the cumulative-state token,run,,sem1_exam,3539.0,176.0,0.963,0.963,0.0,0.5808,0.5816,0.0009,0.0285,0.0285,-0.0,0.0,0.0001,5.0,0.0,0.0
+real,real_noflags,no_momentum,the momentum features,run,,all,20706.0,1560.0,0.98,0.9793,-0.0007,0.7862,0.7857,-0.0006,0.0283,0.0287,0.0004,-0.0013,-0.0002,5.0,-0.0006,0.0001
+real,real_noflags,no_momentum,the momentum features,run,,sem1_exam,3539.0,176.0,0.962,0.9618,-0.0002,0.5687,0.5561,-0.0126,0.029,0.0291,0.0002,-0.0011,0.0009,5.0,-0.0002,0.0009
+real,real_noflags,no_persistence,the pass-mark persistence features (also inside the cumulative-state token),run,,all,20706.0,1560.0,0.98,0.9799,-0.0001,0.7862,0.7843,-0.0019,0.0283,0.0284,0.0001,-0.0004,0.0002,5.0,-0.0,0.0002
+real,real_noflags,no_persistence,the pass-mark persistence features (also inside the cumulative-state token),run,,sem1_exam,3539.0,176.0,0.962,0.9619,-0.0001,0.5687,0.565,-0.0037,0.029,0.029,0.0,-0.0008,0.0006,5.0,-0.0003,0.0005
+real,real_noflags,no_non_academic,"the dated non-academic features and the fee, payment, sanction and admin tokens",not_applicable,nothing to remove in this layer,,,,,,,,,,,,,,,,,
+real,real_noflags,no_fee_flags,the undated real fee flags,not_applicable,the base run already has this removed,,,,,,,,,,,,,,,,,
+real,real_noflags,no_residual,the neural residual delta,run,,all,20706.0,1560.0,0.98,0.98,-0.0,0.7862,0.7861,-0.0001,0.0283,0.0283,-0.0,-0.0,0.0,5.0,-0.0,0.0001
+real,real_noflags,no_residual,the neural residual delta,run,,sem1_exam,3539.0,176.0,0.962,0.962,0.0,0.5687,0.5699,0.0012,0.029,0.0289,-0.0,-0.0001,0.0002,5.0,-0.0001,0.0002
+real,real_noflags,no_state_token,the cumulative-state token,run,,all,20706.0,1560.0,0.98,0.98,-0.0,0.7862,0.7862,-0.0,0.0283,0.0283,0.0,-0.0,0.0,5.0,0.0,0.0
+real,real_noflags,no_state_token,the cumulative-state token,run,,sem1_exam,3539.0,176.0,0.962,0.962,0.0,0.5687,0.5691,0.0004,0.029,0.029,-0.0,-0.0,0.0001,5.0,0.0,0.0
+semi,semi_flags,no_momentum,the momentum features,run,,all,32025.0,1851.0,0.9925,0.9926,0.0,0.907,0.9052,-0.0019,0.0141,0.0143,0.0002,-0.0003,0.0004,5.0,0.0,0.0001
+semi,semi_flags,no_persistence,the pass-mark persistence features (also inside the cumulative-state token),run,,all,32025.0,1851.0,0.9925,0.9926,0.0001,0.907,0.9069,-0.0002,0.0141,0.014,-0.0001,-0.0001,0.0002,5.0,0.0001,0.0001
+semi,semi_flags,no_non_academic,"the dated non-academic features and the fee, payment, sanction and admin tokens",run,,all,32025.0,1851.0,0.9925,0.9749,-0.0176,0.907,0.8183,-0.0888,0.0141,0.0216,0.0076,-0.0235,-0.0124,5.0,-0.0185,0.0005
+semi,semi_flags,no_fee_flags,the undated real fee flags,run,,all,32025.0,1851.0,0.9925,0.9922,-0.0003,0.907,0.9044,-0.0026,0.0141,0.0144,0.0003,-0.0006,-0.0001,5.0,-0.0004,0.0001
+semi,semi_flags,no_residual,the neural residual delta,run,,all,32025.0,1851.0,0.9925,0.9925,0.0,0.907,0.9077,0.0006,0.0141,0.014,-0.0,-0.0,0.0001,5.0,0.0,0.0
+semi,semi_flags,no_state_token,the cumulative-state token,run,,all,32025.0,1851.0,0.9925,0.9925,-0.0,0.907,0.9066,-0.0004,0.0141,0.0141,0.0,-0.0001,-0.0,5.0,-0.0,0.0
+real,real_flags_h,no_residual,the neural residual delta,run,,all,20706.0,5073.0,0.9068,0.9068,0.0,0.8082,0.8082,0.0,0.0928,0.0928,0.0,-0.0,0.0001,5.0,-0.0001,0.0001
+real,real_flags_h,no_residual,the neural residual delta,run,,sem1_exam,3539.0,863.0,0.9081,0.9081,0.0,0.814,0.8141,0.0,0.0907,0.0907,0.0,-0.0001,0.0001,5.0,-0.0001,0.0001
+real,real_flags_h,no_state_token,the cumulative-state token,run,,all,20706.0,5073.0,0.9068,0.9068,0.0,0.8082,0.8082,0.0,0.0928,0.0928,-0.0,-0.0,0.0,5.0,0.0,0.0
+real,real_flags_h,no_state_token,the cumulative-state token,run,,sem1_exam,3539.0,863.0,0.9081,0.9081,-0.0,0.814,0.814,0.0,0.0907,0.0907,-0.0,-0.0,0.0,5.0,0.0,0.0
+real,real_noflags_h,no_residual,the neural residual delta,run,,all,20706.0,5073.0,0.8952,0.8952,0.0,0.7845,0.7847,0.0002,0.0995,0.0994,-0.0,-0.0001,0.0001,5.0,-0.0001,0.0001
+real,real_noflags_h,no_residual,the neural residual delta,run,,sem1_exam,3539.0,863.0,0.8982,0.8982,-0.0,0.7965,0.7966,0.0001,0.0966,0.0966,-0.0,-0.0001,0.0001,5.0,-0.0001,0.0001
+real,real_noflags_h,no_state_token,the cumulative-state token,run,,all,20706.0,5073.0,0.8952,0.8952,0.0,0.7845,0.7845,0.0,0.0995,0.0995,-0.0,-0.0,0.0,5.0,0.0,0.0
+real,real_noflags_h,no_state_token,the cumulative-state token,run,,sem1_exam,3539.0,863.0,0.8982,0.8982,0.0,0.7965,0.7965,0.0,0.0966,0.0966,-0.0,-0.0,0.0,5.0,0.0,0.0
+semi,semi_flags_h,no_residual,the neural residual delta,run,,all,28215.0,3072.0,0.9572,0.9571,-0.0001,0.8548,0.8547,-0.0001,0.0349,0.0349,0.0,-0.0001,-0.0,5.0,-0.0001,0.0002
+semi,semi_flags_h,no_state_token,the cumulative-state token,run,,all,28215.0,3072.0,0.9572,0.9571,-0.0,0.8548,0.8548,-0.0001,0.0349,0.0349,0.0,-0.0,-0.0,5.0,-0.0,0.0
