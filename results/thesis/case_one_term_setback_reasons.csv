@@ -1,0 +1,6 @@
+feature,what it is,academic risk,fee-related risk
+dev_own_baseline_z,(cur_avg - own past mean of the same so-far mark) / own sd,2.13,-1.12
+mom_current_minus_cgpa,cur_avg - cum_cgpa,2.07,-1.41
+mom_current_minus_prev_term,cur_avg - previous term mean final mark,-0.75,-0.48
+cum_cgpa,mean final mark over assessed units,0.69,-0.28
+cur_not_passing_share,share of units absent or with so-far mark < 10,0.52,0.25

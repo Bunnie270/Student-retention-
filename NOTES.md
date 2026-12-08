@@ -1714,3 +1714,46 @@ from an earlier entry, this entry is the current one.
   support in this design; T17 showed the effect of biased recording is small.
 - The student view explains with the 5-seed average, as T19 recommends.
 - The upload page still scores with all trained runs and has its own, separate flag thresholds.
+
+---
+
+## T24: thesis tables and figures (2026-12-08)
+
+**Done**
+- `src/stride/eval/thesis.py`, `configs/thesis.yaml`, `tests/test_thesis.py`. One command,
+  `python -m stride.eval.thesis`; it reads result files only and computes no new numbers.
+- Tables in `results/thesis/`:
+  - `model_comparison_{real,semi}.csv`: all four models, both labels, with and without fee
+    flags, at the semester 1 exam and over all checkpoints; AUROC, AUPRC, recall at 10% and
+    20%, ECE, C-index, integrated Brier score, each as "value [lo, hi]".
+  - `ablation.csv` (T11) and `fairness_{real,semi}.csv` (T13: gender and marital gaps for
+    STRIDE at the exam of each semester and pooled).
+  - `case_<name>.csv` and `case_<name>_reasons.csv` for the three worked cases.
+- Figures in `results/figures/` (PNG, 200 dpi), one per layer, the semi layer titled
+  "method demonstration":
+  - `accuracy_progression_*`: AUROC at each checkpoint, four models, band for STRIDE.
+  - `detection_delay_*`: share of eventual dropouts already flagged, by gender (T14).
+  - `cumulative_disadvantage_*`: gender gap at equal current-term marks per semester, predicted
+    against observed, with intervals (T15).
+  - `explanation_progression_*`: composition of the prediction per semester (T18).
+  - `case_one_term_setback`, `case_chronic_failure`, `case_fee_driven_risk`.
+- Worked cases are simulated students of the semi layer, chosen by fixed rules
+  (`choose_cases`, tested):
+  - one-term setback, R04018: an anomaly flag for the three checkpoints of semester 3 that
+    decays, never a risk flag; top reasons are the own-baseline deviation and the fall against
+    the CGPA.
+  - chronic failure, R03325: risk flag at nine consecutive checkpoints from semester 4, routed
+    to the academic adviser each time; top reasons are the share of units not passing and the
+    outstanding failed units.
+  - fee-driven risk, R00495: routed to financial aid from semester 5; fee-related risk rises
+    to nearly 100% in semester 6 while the academic risk stays near zero.
+- Colours: the validated palette of the dataviz skill (five slots for the composition
+  figure, checked with its validator). Every figure was opened and checked; fixed along the way:
+  overlapping end labels, a cut-off axis label, ticks above 100%, a clipped legend.
+
+**Open issues**
+- The chronic-failure case has the risk flag at low absolute risk (3-5%): in semesters 4-5 few
+  students leave, so the top 10% includes modest risks. Worth a sentence in the thesis.
+- The progression figures are the ones that carry the thesis emphasis (patterns that need
+  several semesters); the real layer has two semesters only.
+- No PDF versions yet; `savefig` can write them if the thesis template needs vector figures.

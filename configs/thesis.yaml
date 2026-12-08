@@ -1,0 +1,14 @@
+# T24: tables and figures for the thesis, built from the result files only (no training).
+# Layers are never mixed: every table and figure is per layer, and the semi layer (semesters 3-6)
+# is titled "method demonstration".
+models: [stride, logreg, ebm, catboost]
+metrics: [auroc, auprc, recall_top10, recall_top20, ece, td_c_index, integrated_brier]
+fairness:
+  attributes: [gender, marital]
+  metrics: [d_auroc, d_flag_rate_top10, d_fnr_top10, d_fnr_top20, d_calibration_gap, abroca]
+delay: {model: stride, capacity: 0.1, flag_label: y_dropout, attribute: gender}
+cases:                          # worked examples from the semi-synthetic layer (simulated students)
+  run: semi_flags
+  min_risk_flags: 4             # chronic failure: risk flag at this many checkpoints or more
+  min_financial_rows: 2         # fee-driven risk: routed to financial aid at this many checkpoints or more
+  top_reasons: 5

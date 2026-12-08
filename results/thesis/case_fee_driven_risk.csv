@@ -1,0 +1,13 @@
+case,student_id,point,sem_in_programme,checkpoint,p,risk_academic,risk_fee,risk_flag,anomaly,route,static,history,recent,momentum,non_academic,residual,key_checkpoint
+fee_driven_risk,R00495,S3 seq1,3,seq1,0.0197,0.0011,0.0186,0,0,,1.3469,0.8428,0.7832,0.4336,6.2821,0.0103,0
+fee_driven_risk,R00495,S3 seq2,3,seq2,0.0789,0.0004,0.0785,0,0,,1.3469,0.8428,0.2548,0.2261,8.5998,0.0098,0
+fee_driven_risk,R00495,S3 exam,3,exam,0.2728,0.0003,0.2725,0,0,,1.3469,0.8428,0.0084,0.191,10.351,0.0112,0
+fee_driven_risk,R00495,S4 seq1,4,seq1,0.0002,0.0,0.0002,0,0,,1.3469,-0.4478,0.3353,0.4844,3.3498,-0.0086,0
+fee_driven_risk,R00495,S4 seq2,4,seq2,0.0001,0.0001,0.0,0,0,,1.3469,-0.4478,-0.2406,0.1794,3.3498,-0.0094,0
+fee_driven_risk,R00495,S4 exam,4,exam,0.0002,0.0001,0.0001,0,0,,1.3469,-0.4478,-0.2644,0.2909,3.3498,-0.0079,0
+fee_driven_risk,R00495,S5 seq1,5,seq1,0.0291,0.0021,0.027,1,0,Financial aid,1.3469,-1.0933,1.3406,0.335,8.5478,0.0041,1
+fee_driven_risk,R00495,S5 seq2,5,seq2,0.0471,0.0003,0.0468,1,0,Financial aid,1.3469,-1.0933,0.9808,0.5722,8.9194,0.0095,0
+fee_driven_risk,R00495,S5 exam,5,exam,0.1708,0.0001,0.1707,1,0,Financial aid,1.3469,-1.0933,0.7195,0.552,10.6706,0.0109,0
+fee_driven_risk,R00495,S6 seq1,6,seq1,0.9965,0.0,0.9965,1,0,Financial aid,1.3469,-1.6129,1.5174,0.5255,17.9343,-0.0008,0
+fee_driven_risk,R00495,S6 seq2,6,seq2,0.9953,0.0,0.9953,1,0,Financial aid,1.3469,-1.6129,1.3122,0.1098,18.3135,-0.0001,0
+fee_driven_risk,R00495,S6 exam,6,exam,0.9935,0.0,0.9935,1,0,Financial aid,1.3469,-1.6129,0.7418,0.3571,18.3135,0.0009,0
