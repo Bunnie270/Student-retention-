@@ -1757,3 +1757,36 @@ from an earlier entry, this entry is the current one.
 - The progression figures are the ones that carry the thesis emphasis (patterns that need
   several semesters); the real layer has two semesters only.
 - No PDF versions yet; `savefig` can write them if the thesis template needs vector figures.
+
+---
+
+## T25: reproducibility (2026-12-08)
+
+**Done**
+- `src/stride/pipeline.py`: the ordered list of 20 steps (T3 to T24), each
+  `python -m <module>`; `--list`, `--from <step>`, `--only <step>`, `--experiments`.
+  `make all` / `.\make.ps1 all` runs it. New targets: `all`, `experiments`, `thesis`, `steps`.
+- Training steps skip fits already on disk, so an interrupted run continues with the same
+  command; deleting `artifacts/` retrains from scratch.
+- `README.md` rewritten: what the project is, data layers, the rules, setup, how to reproduce,
+  which step writes which files, the prototype, and the limitations.
+- `tests/test_pipeline.py`: every step is an importable module with a `main`; the order
+  respects what each step reads; selection and listing work.
+- Full test suite: 293 tests, no failures, none skipped.
+
+**Not part of `make all` (stated in the README)**
+- The semi-synthetic data (simulator, seed 7) and the hyperparameter search (its outcome is in
+  `configs/stride_best_{real,semi}.yaml`).
+- `results/l2_tuned/` (archive of the first setting) and the two side experiments
+  (`make experiments`).
+
+**Open issues**
+- `make all` has not been run end to end in one go from an empty `artifacts/` folder (about
+  16 hours here). Every step has been run by its own command, most of them in the unattended
+  queue of 2026-12-07, in nearly the same order.
+- Durations in `pipeline.py` are measured for the long steps (T10, T11, T12, T13, T17) and
+  estimates for the short ones.
+- `CLAUDE.md` still describes the original plan (transformer as the main model, task boxes
+  unticked); it was not edited.
+- Still open from earlier: the holdout evaluation (once, at the end), TabPFN, and the
+  user's wish to revisit T14.
