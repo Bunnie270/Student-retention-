@@ -1,0 +1,8 @@
+# T23 decision-support prototype. The cohort and student views show the semi-synthetic layer only
+# (semesters 3-6, simulated), with out-of-fold predictions of the development students.
+run: semi_flags
+capacity: 0.10                  # risk flag: top share by risk at a checkpoint (as configs/explain.yaml)
+routing:                        # share of the predicted dropout risk that is fee-related (admin cause)
+  financial_aid_from: 0.60      # at or above: financial aid
+  adviser_up_to: 0.40           # at or below: academic adviser; in between: both
+top_reasons: 5

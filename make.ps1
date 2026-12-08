@@ -13,6 +13,6 @@ switch ($Target) {
     }
     "install-optional" { & $Py -m pip install -r (Join-Path $PSScriptRoot "requirements-optional.txt") }
     "test" { & $Py -m pytest; exit $LASTEXITCODE }
-    "app" { & $Py -m streamlit run (Join-Path $PSScriptRoot "src\stridepp\main.py") }
+    "app" { & $Py -m streamlit run (Join-Path $PSScriptRoot "src\stride\app\main.py") }
     default { Write-Error "Unknown target '$Target'. Use: venv, install, install-optional, test, app" }
 }

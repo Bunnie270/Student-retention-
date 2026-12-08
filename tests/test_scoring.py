@@ -162,7 +162,9 @@ def test_scoring_without_fee_flags(tables):
 @needs_models
 def test_app_page_runs():
     from streamlit.testing.v1 import AppTest
-    app = AppTest.from_file(str(ROOT / "src" / "stride" / "app" / "main.py"), default_timeout=300).run()
+    app = AppTest.from_file(str(ROOT / "src" / "stride" / "app" / "main.py"), default_timeout=300)
+    app.session_state["page"] = "Score uploaded students"                    # the upload page of the DSS (T23)
+    app.run()
     assert not app.exception and "Demonstration only" in app.warning[0].value
     app.toggle[0].set_value(True).run()                                      # the built-in example files
     assert not app.exception and not app.error

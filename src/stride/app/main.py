@@ -1,10 +1,10 @@
-"""STRIDE decision-support prototype: upload page.
+"""STRIDE decision-support prototype (T23).
 
     streamlit run src/stride/app/main.py        (or  .\\make.ps1 app)
 
-Upload CSV files by dragging them onto the box or picking them from disk, check them, choose
-the checkpoint to score at, and get each student's dropout risk from the trained models.
-The cohort, student and fairness views of T23 are added around this page later.
+Pages (sidebar): Cohort, Student, Fairness audit (stride.app.views, data from stride.app.dss) and
+Score uploaded students: upload CSV files by dragging them onto the box or picking them from
+disk, check them, choose the checkpoint to score at, and get each student's dropout risk.
 """
 from __future__ import annotations
 
@@ -80,8 +80,7 @@ def show_results(result: pd.DataFrame, info: dict) -> None:
                        file_name="stride_scores.csv", mime="text/csv")
 
 
-def main() -> None:
-    st.set_page_config(page_title="STRIDE", layout="wide")
+def upload_page() -> None:
     st.title("STRIDE: score uploaded students")
     st.warning(BANNER)
 
@@ -120,6 +119,16 @@ def main() -> None:
         st.error(str(error))
         return
     show_results(result, info)
+
+
+def main() -> None:
+    from stride.app import views as V
+    st.set_page_config(page_title="STRIDE", layout="wide")
+    pages = {"Cohort": V.cohort_page, "Student": V.student_page, "Fairness audit": V.fairness_page,
+             "Score uploaded students": upload_page}
+    choice = st.sidebar.radio("View", list(pages), key="page")
+    st.sidebar.caption("STRIDE decision-support prototype. Simulated data only.")
+    pages[choice]()
 
 
 main()

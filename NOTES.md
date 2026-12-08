@@ -1671,3 +1671,46 @@ from an earlier entry, this entry is the current one.
   would describe the semi layer differently.
 - DiCE's random method gives valid, not minimal, counterfactuals; the needed mark is an upper
   estimate (the exact scan gives the lower one in `min_mark_exact`).
+
+---
+
+## T23: Streamlit DSS prototype (2026-12-08)
+
+**Done**
+- `src/stride/app/dss.py` (data and routing, no Streamlit), `src/stride/app/views.py` (pages),
+  `src/stride/app/main.py` (sidebar: Cohort, Student, Fairness audit, Score uploaded students),
+  `configs/app.yaml`, `tests/test_dss.py`. Run with `.\make.ps1 app`.
+- Data shown: the semi-synthetic layer only (run `semi_flags`, semesters 3-6, out-of-fold
+  predictions of the development students). Every page carries a banner saying the data are
+  simulated. The outcome and the audit attributes are never loaded into the cohort or student
+  views (tested).
+- Cohort: semester and checkpoint selectors; students ranked by risk; risk flag (top 10%),
+  anomaly flag (T21), main driver, fee-related share of the risk, route; filter and CSV download.
+- Student: risk over the checkpoints up to the selected one (academic and fee-related), the
+  explanation breakdown per dropout cause relative to the average student (T18 parts), the
+  incomplete mark, the top five per-feature reasons with their dictionary description, and the
+  events of the current semester dated up to the checkpoint (from the T6 token store; tested for
+  no later event).
+- Routing (`dss.route`): fee-related share of the predicted risk at least 0.60 -> financial aid;
+  at most 0.40 -> academic adviser; in between -> both; an anomaly flag -> academic adviser.
+  Sanctions are not an argument of the rule, and every flagged student gets a route (tested).
+  Over all checkpoints: 2,901 rows to the adviser, 539 to financial aid, 10 to both.
+- Fairness audit page: the latest T13, T14, T20, T21 and T22 tables for gender, each row
+  labelled real (semesters 1-2) or semi-synthetic (demonstration).
+- Fixed: the `app` target of `make.ps1` contained a corrupted character since the upload page
+  was added and could not start the app.
+- The reported risk is T10's seed-averaged `p`; the split into academic and fee-related risk
+  uses the proportions of the T18 breakdown, so the two always add up to `p`.
+
+**Checked**
+- 8 tests in `tests/test_dss.py`, including each page rendered with Streamlit's test runner
+  without errors; the app was also started once and answered on its port.
+- Not done: nobody has looked at the pages in a browser yet. Layout and chart appearance are
+  unverified.
+
+**Open issues**
+- Routing thresholds (0.60 / 0.40) are a design choice without a study behind them.
+- Sanctions are still model inputs and can raise a student's risk, which only leads to more
+  support in this design; T17 showed the effect of biased recording is small.
+- The student view explains with the 5-seed average, as T19 recommends.
+- The upload page still scores with all trained runs and has its own, separate flag thresholds.

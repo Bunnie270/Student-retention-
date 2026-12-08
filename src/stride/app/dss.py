@@ -1,0 +1,189 @@
+"""T23 data behind the cohort, student and fairness views (no Streamlit code here).
+
+Everything is read from files that the pipeline wrote, so that each number on screen can be
+traced: results/flags_rows.csv (T21), results/explanation_parts.csv (T18), the per-feature
+contributions in artifacts/explain/ (T18) and results/token_store.npz (T6).
+
+Only the semi-synthetic layer is shown (semesters 3-6, simulated), with the out-of-fold
+predictions of the development students. The outcome is never shown: an adviser would not know it.
+
+Routing sends a flagged student to support, by where the predicted risk comes from:
+  fee-related risk (the model's "admin" dropout cause)  -> financial aid
+  academic risk                                         -> academic adviser
+  an anomaly flag (a fall against the own record)       -> academic adviser
+Disciplinary data is not an input of the routing rule, and no branch of it withholds support:
+every flagged student is routed to at least one service.
+"""
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+import yaml
+
+from stride import CONFIGS_DIR, RESULTS_DIR, ROOT
+from stride.eval import accuracy as A
+from stride.explain.disparity import SOURCES
+from stride.features.visibility import ASSESSMENT_DAYS
+
+ID = A.ID
+FINANCIAL, ADVISER, BOTH, NONE = "Financial aid", "Academic adviser", "Financial aid and academic adviser", ""
+PART_LABELS = {"static": "Entry profile", "history": "Academic history", "recent": "This semester so far",
+               "momentum": "Recent change", "non_academic": "Fees and other non-academic", "residual": "Unexplained"}
+MARKS = {"seq1_mark": "Seq1 mark", "seq2_mark": "Seq2 mark", "exam_mark": "Exam mark", "final_mark": "Final mark"}
+EVENT_LABELS = {**MARKS, "seq1_absent": "Absent at Seq1", "seq2_absent": "Absent at Seq2", "exam_absent": "Absent at the exam",
+                "fee_due": "Fee due", "payment_self": "Payment (student)", "payment_scholarship": "Payment (scholarship)",
+                "sanction_minor": "Minor sanction", "sanction_major": "Major sanction", "late_registration": "Late registration",
+                "scholarship_late": "Scholarship late", "academic_warning": "Academic warning"}
+
+
+def load_config(path=CONFIGS_DIR / "app.yaml") -> dict:
+    with open(path) as f:
+        return yaml.safe_load(f)
+
+
+def route(risk_flag, anomaly, fee_share, cfg: dict) -> np.ndarray:
+    """Support service for each row; empty when the student has no flag. Inputs are arrays.
+
+    fee_share: fee-related share of the predicted dropout risk. Sanctions are not an argument."""
+    risk_flag, anomaly, fee_share = (np.asarray(v) for v in (risk_flag, anomaly, fee_share))
+    by_source = np.where(fee_share >= cfg["financial_aid_from"], FINANCIAL,
+                         np.where(fee_share <= cfg["adviser_up_to"], ADVISER, BOTH))
+    return np.where(risk_flag == 1, by_source, np.where(anomaly == 1, ADVISER, NONE))
+
+
+def load_rows(cfg: dict, results=RESULTS_DIR) -> pd.DataFrame:
+    """One row per student and checkpoint of the shown run: risk by cause, flags, route."""
+    flags = pd.read_csv(results / "flags_rows.csv", dtype={"student_id": str})
+    flags = flags[flags["run"] == cfg["run"]]
+    assert set(flags["layer"]) == {"semi"}, "the DSS views show the semi-synthetic layer only"
+    parts = pd.read_csv(results / "explanation_parts.csv", dtype={"student_id": str},
+                        usecols=["run", "cause", "hazard"] + ID)
+    hazards = parts[parts["run"] == cfg["run"]].pivot(index=ID, columns="cause", values="hazard")
+    rows = flags.merge(hazards.rename(columns={"dropout_academic": "risk_academic", "dropout_admin": "risk_fee"}).reset_index(),
+                       on=ID, validate="one_to_one")
+    total = rows["risk_fee"] + rows["risk_academic"]
+    rows["fee_share"] = (rows["risk_fee"] / total.where(total > 0)).fillna(0.0)      # no risk at all: nothing fee-related
+    # the reported risk is T10's seed-averaged `p`; the two causes split it in the proportion of the T18 breakdown
+    rows["risk_fee"] = rows["p"] * rows["fee_share"]
+    rows["risk_academic"] = rows["p"] - rows["risk_fee"]
+    rows["route"] = route(rows["risk_flag"], rows["anomaly"], rows["fee_share"], cfg["routing"])
+    rows["time"] = (rows["sem_in_programme"] - 1) * len(A.CHECKPOINTS) + rows["checkpoint"].map(A.CHECKPOINTS.index)
+    return rows.drop(columns=["y", "run", "layer"]).sort_values(["student_id", "time"]).reset_index(drop=True)
+
+
+def cohort(rows: pd.DataFrame, sem: int, checkpoint: str) -> pd.DataFrame:
+    """Students at one checkpoint, highest risk first, with rank and flags."""
+    c = rows[(rows["sem_in_programme"] == sem) & (rows["checkpoint"] == checkpoint)].sort_values("p", ascending=False)
+    c = c.assign(rank=np.arange(1, len(c) + 1))
+    c["driver"] = np.where(c["fee_share"] >= 0.5, "Fees", "Grades")
+    return c[["rank", "student_id", "p", "risk_flag", "anomaly", "driver", "fee_share", "route"]].reset_index(drop=True)
+
+
+def history(rows: pd.DataFrame, student: str) -> pd.DataFrame:
+    """A student's risk and flags at every checkpoint seen, in time order."""
+    h = rows[rows["student_id"] == student].copy()
+    h["point"] = "S" + h["sem_in_programme"].astype(str) + " " + h["checkpoint"]
+    return h[["point", "time", "sem_in_programme", "checkpoint", "p", "risk_academic", "risk_fee", "risk_flag", "anomaly", "route"]]
+
+
+def load_parts(cfg: dict, results=RESULTS_DIR) -> pd.DataFrame:
+    """The T18 parts of the shown run, centred on the average row of each cause (relative to the average student)."""
+    names = [p for members in SOURCES.values() for p in members] + ["residual"]
+    parts = pd.read_csv(results / "explanation_parts.csv", dtype={"student_id": str},
+                        usecols=["run", "cause", "explanation_incomplete", "residual_share"] + ID + names)
+    parts = parts[parts["run"] == cfg["run"]].drop(columns="run")
+    parts[names] = parts[names] - parts.groupby("cause")[names].transform("mean")
+    return parts
+
+
+def breakdown(parts: pd.DataFrame, student: str, sem: int, checkpoint: str) -> pd.DataFrame:
+    """Long table: cause, part label, contribution (logit, relative to the average student)."""
+    one = parts[(parts["student_id"] == student) & (parts["sem_in_programme"] == sem) & (parts["checkpoint"] == checkpoint)]
+    long = one.melt(id_vars="cause", value_vars=list(PART_LABELS), var_name="part", value_name="contribution")
+    long["part"] = long["part"].map(PART_LABELS)
+    long["cause"] = long["cause"].map({"dropout_academic": "Academic risk", "dropout_admin": "Fee-related risk"})
+    long["direction"] = np.where(long["contribution"] >= 0, "Raises risk", "Lowers risk")
+    return long
+
+
+def load_reasons(cfg: dict, directory=ROOT / "artifacts" / "explain"):
+    """Per-feature contributions of the shown run (None when the artifact has not been produced)."""
+    path = directory / f"{cfg['run']}.npz"
+    if not path.exists():
+        return None
+    with np.load(path, allow_pickle=False) as z:
+        features = z["features"].astype("float64")
+        keys = pd.DataFrame(z["keys"], columns=ID).astype({"sem_in_programme": int})
+        return dict(features=features - features.mean(axis=0, keepdims=True), names=[str(n) for n in z["feature_names"]],
+                    causes=[str(c) for c in z["causes"]], index=pd.Series(np.arange(len(keys)), index=pd.MultiIndex.from_frame(keys)))
+
+
+def top_reasons(reasons: dict, student: str, sem: int, checkpoint: str, n: int, descriptions: dict | None = None) -> pd.DataFrame:
+    """The n features with the largest contribution to the total dropout logit shift (both dropout causes)."""
+    i = reasons["index"].get((student, sem, checkpoint))
+    if i is None:
+        return pd.DataFrame(columns=["feature", "what it is", "academic risk", "fee-related risk"])
+    k = [reasons["causes"].index(c) for c in ("dropout_academic", "dropout_admin")]
+    values = reasons["features"][i][:, k]
+    order = np.argsort(-np.abs(values).max(axis=1))[:n]
+    return pd.DataFrame({"feature": [reasons["names"][j] for j in order],
+                         "what it is": [(descriptions or {}).get(reasons["names"][j], "") for j in order],
+                         "academic risk": values[order, 0].round(2), "fee-related risk": values[order, 1].round(2)})
+
+
+def load_events(results=RESULTS_DIR) -> dict:
+    with np.load(results / "token_store.npz", allow_pickle=False) as z:
+        index = pd.Series(np.arange(len(z["student_id"])),
+                          index=pd.MultiIndex.from_arrays([z["student_id"].astype(str), z["sem_in_programme"].astype(int)]))
+        return dict(type=z["type"], time=z["time"], value=z["value"], unit=z["unit"], names=[str(t) for t in z["token_types"]], index=index)
+
+
+def recent_events(events: dict, student: str, sem: int, checkpoint: str) -> pd.DataFrame:
+    """Events of the current semester dated up to the checkpoint day (hard rule 1), latest first."""
+    i = events["index"].get((student, sem))
+    if i is None:
+        return pd.DataFrame(columns=["day", "event", "unit", "value"])
+    visible = (events["type"][i] != 0) & (events["time"][i] <= ASSESSMENT_DAYS[checkpoint])
+    names = [events["names"][t] for t in events["type"][i][visible]]
+    value = events["value"][i][visible].astype(float)
+    shown = [f"{20 * v:.1f} / 20" if n in MARKS else (f"{100 * v:.0f}% of the fee" if n.startswith("payment") else "")
+             for n, v in zip(names, value)]
+    unit = events["unit"][i][visible]
+    out = pd.DataFrame({"day": events["time"][i][visible].astype(int), "event": [EVENT_LABELS.get(n, n) for n in names],
+                        "unit": [f"unit {u}" if u > 0 else "" for u in unit], "value": shown})
+    return out.sort_values(["day", "unit"], ascending=[False, True]).reset_index(drop=True)
+
+
+# ------------------------------------------------------------------------------- fairness tab
+def audit(results=RESULTS_DIR) -> dict[str, pd.DataFrame]:
+    """The latest audit tables for the fairness tab, STRIDE, gender (male minus female) unless stated.
+
+    Each table keeps the layer: semesters 1-2 are the real layer, semesters 3-6 a method demonstration."""
+    out = {}
+    gaps = pd.concat([pd.read_csv(results / f"fairness_gaps_{layer}.csv") for layer in ("real", "semi")])
+    g = gaps[(gaps["variant"] == "default") & (gaps["model"] == "stride") & (gaps["label"] == "y_dropout")
+             & (gaps["fee_flags"] == 1) & (gaps["attribute"] == "gender") & (gaps["checkpoint"] == "exam")
+             & gaps["metric"].isin(["d_auroc", "d_flag_rate_top10", "d_fnr_top10", "d_calibration_gap"])]
+    names = {"d_auroc": "AUROC", "d_flag_rate_top10": "Flag rate (top 10%)", "d_fnr_top10": "Missed dropouts (top 10%)",
+             "d_calibration_gap": "Predicted minus observed"}
+    out["Group gaps at the exam checkpoint"] = g.assign(measure=g["metric"].map(names))[
+        ["layer", "sem_in_programme", "measure", "value", "ci_lo", "ci_hi", "enough_events"]]
+    delay = pd.concat([pd.read_csv(results / f"detection_delay_gaps_{layer}.csv") for layer in ("real", "semi")])
+    d = delay[(delay["model"] == "stride") & (delay["capacity"] == 0.1) & (delay["fee_flags"] == 1) & (delay["attribute"] == "gender")
+              & (delay["flag_label"] == "y_dropout") & (delay["gap"] == "standardised_by_exit_semester")
+              & delay["measure"].isin(["warning", "never_flagged"])]
+    out["Detection delay (checkpoints of warning; standardised by exit semester)"] = d[
+        ["layer", "cohort", "measure", "value", "ci_lo", "ci_hi", "enough_events"]]
+    e = pd.read_csv(results / "explanation_disparity.csv")
+    e = e[(e["label"] == "y_dropout") & (e["scope"] == "pooled") & (e["attribute"] == "gender") & e["run"].isin(["real_flags", "semi_flags"])
+          & e["measure"].isin(["share_static_centred", "logit_static", "logit_grades"])]
+    out["Where the risk comes from (static = entry profile)"] = e[["layer", "cause", "measure", "group_mean", "reference_mean", "gap", "ci_lo", "ci_hi"]]
+    f = pd.read_csv(results / "flags_gaps.csv")
+    f = f[(f["attribute"] == "gender") & f["run"].isin(["real_flags", "semi_flags"])
+          & f["measure"].isin(["anomaly_raised", "recovered", "became_risk", "risk_change_at_recovery"])]
+    out["Anomaly flags"] = f[["layer", "measure", "group_value", "reference_value", "gap", "ci_lo", "ci_hi", "enough"]]
+    r = pd.read_csv(results / "recourse_gaps.csv")
+    r = r[(r["attribute"] == "gender") & r["run"].isin(["real_flags", "semi_flags"]) & r["measure"].isin(["recourse_exists", "feasible"])]
+    out["Recourse"] = r[["layer", "measure", "group_value", "reference_value", "gap", "ci_lo", "ci_hi", "enough"]]
+    layers = {"real": "real (semesters 1-2)", "semi": "semi-synthetic (demonstration)"}
+    return {name: table.assign(layer=table["layer"].map(layers)).reset_index(drop=True) for name, table in out.items()}
