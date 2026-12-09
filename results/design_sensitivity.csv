@@ -1,0 +1,192 @@
+analysis,run,setting,adopted,measure,value
+anomaly,real_flags,"raise at -1.0 sd, recover at -0.5 sd",0,episodes,516.0
+anomaly,real_flags,"raise at -1.0 sd, recover at -0.5 sd",0,rows_with_flag,0.1169
+anomaly,real_flags,"raise at -1.0 sd, recover at -0.5 sd",0,dropout_rate_anomaly,0.0419
+anomaly,real_flags,"raise at -1.0 sd, recover at -0.5 sd",0,dropout_rate_no_flag,0.0178
+anomaly,real_flags,"raise at -1.0 sd, recover at -0.5 sd",0,rate_ratio,2.3483
+anomaly,real_flags,"raise at -1.0 sd, recover at -0.5 sd",0,ends_became_risk,0.0116
+anomaly,real_flags,"raise at -1.0 sd, recover at -0.5 sd",0,ends_recovered,0.1279
+anomaly,real_flags,"raise at -1.0 sd, recover at -0.5 sd",0,ends_left,0.0388
+anomaly,real_flags,"raise at -1.0 sd, recover at -0.5 sd",0,ends_open,0.8217
+anomaly,real_flags,"raise at -1.5 sd, recover at -0.0 sd",0,episodes,252.0
+anomaly,real_flags,"raise at -1.5 sd, recover at -0.0 sd",0,rows_with_flag,0.0603
+anomaly,real_flags,"raise at -1.5 sd, recover at -0.0 sd",0,dropout_rate_anomaly,0.0466
+anomaly,real_flags,"raise at -1.5 sd, recover at -0.0 sd",0,dropout_rate_no_flag,0.0191
+anomaly,real_flags,"raise at -1.5 sd, recover at -0.0 sd",0,rate_ratio,2.4391
+anomaly,real_flags,"raise at -1.5 sd, recover at -0.0 sd",0,ends_became_risk,0.0079
+anomaly,real_flags,"raise at -1.5 sd, recover at -0.0 sd",0,ends_recovered,0.0119
+anomaly,real_flags,"raise at -1.5 sd, recover at -0.0 sd",0,ends_left,0.0516
+anomaly,real_flags,"raise at -1.5 sd, recover at -0.0 sd",0,ends_open,0.9286
+anomaly,real_flags,"raise at -1.5 sd, recover at -0.5 sd",1,episodes,252.0
+anomaly,real_flags,"raise at -1.5 sd, recover at -0.5 sd",1,rows_with_flag,0.0588
+anomaly,real_flags,"raise at -1.5 sd, recover at -0.5 sd",1,dropout_rate_anomaly,0.0479
+anomaly,real_flags,"raise at -1.5 sd, recover at -0.5 sd",1,dropout_rate_no_flag,0.0191
+anomaly,real_flags,"raise at -1.5 sd, recover at -0.5 sd",1,rate_ratio,2.5086
+anomaly,real_flags,"raise at -1.5 sd, recover at -0.5 sd",1,ends_became_risk,0.0079
+anomaly,real_flags,"raise at -1.5 sd, recover at -0.5 sd",1,ends_recovered,0.0556
+anomaly,real_flags,"raise at -1.5 sd, recover at -0.5 sd",1,ends_left,0.0516
+anomaly,real_flags,"raise at -1.5 sd, recover at -0.5 sd",1,ends_open,0.8849
+anomaly,real_flags,"raise at -1.5 sd, recover at -1.0 sd",0,episodes,252.0
+anomaly,real_flags,"raise at -1.5 sd, recover at -1.0 sd",0,rows_with_flag,0.0556
+anomaly,real_flags,"raise at -1.5 sd, recover at -1.0 sd",0,dropout_rate_anomaly,0.0506
+anomaly,real_flags,"raise at -1.5 sd, recover at -1.0 sd",0,dropout_rate_no_flag,0.019
+anomaly,real_flags,"raise at -1.5 sd, recover at -1.0 sd",0,rate_ratio,2.6594
+anomaly,real_flags,"raise at -1.5 sd, recover at -1.0 sd",0,ends_became_risk,0.0079
+anomaly,real_flags,"raise at -1.5 sd, recover at -1.0 sd",0,ends_recovered,0.1587
+anomaly,real_flags,"raise at -1.5 sd, recover at -1.0 sd",0,ends_left,0.0516
+anomaly,real_flags,"raise at -1.5 sd, recover at -1.0 sd",0,ends_open,0.7817
+anomaly,real_flags,"raise at -2.0 sd, recover at -0.5 sd",0,episodes,144.0
+anomaly,real_flags,"raise at -2.0 sd, recover at -0.5 sd",0,rows_with_flag,0.0348
+anomaly,real_flags,"raise at -2.0 sd, recover at -0.5 sd",0,dropout_rate_anomaly,0.0419
+anomaly,real_flags,"raise at -2.0 sd, recover at -0.5 sd",0,dropout_rate_no_flag,0.0201
+anomaly,real_flags,"raise at -2.0 sd, recover at -0.5 sd",0,rate_ratio,2.0833
+anomaly,real_flags,"raise at -2.0 sd, recover at -0.5 sd",0,ends_became_risk,0.0139
+anomaly,real_flags,"raise at -2.0 sd, recover at -0.5 sd",0,ends_recovered,0.0208
+anomaly,real_flags,"raise at -2.0 sd, recover at -0.5 sd",0,ends_left,0.0486
+anomaly,real_flags,"raise at -2.0 sd, recover at -0.5 sd",0,ends_open,0.9167
+anomaly,real_noflags,"raise at -1.0 sd, recover at -0.5 sd",0,episodes,515.0
+anomaly,real_noflags,"raise at -1.0 sd, recover at -0.5 sd",0,rows_with_flag,0.1171
+anomaly,real_noflags,"raise at -1.0 sd, recover at -0.5 sd",0,dropout_rate_anomaly,0.0436
+anomaly,real_noflags,"raise at -1.0 sd, recover at -0.5 sd",0,dropout_rate_no_flag,0.017
+anomaly,real_noflags,"raise at -1.0 sd, recover at -0.5 sd",0,rate_ratio,2.5571
+anomaly,real_noflags,"raise at -1.0 sd, recover at -0.5 sd",0,ends_became_risk,0.0097
+anomaly,real_noflags,"raise at -1.0 sd, recover at -0.5 sd",0,ends_recovered,0.1282
+anomaly,real_noflags,"raise at -1.0 sd, recover at -0.5 sd",0,ends_left,0.0388
+anomaly,real_noflags,"raise at -1.0 sd, recover at -0.5 sd",0,ends_open,0.8233
+anomaly,real_noflags,"raise at -1.5 sd, recover at -0.0 sd",0,episodes,252.0
+anomaly,real_noflags,"raise at -1.5 sd, recover at -0.0 sd",0,rows_with_flag,0.0607
+anomaly,real_noflags,"raise at -1.5 sd, recover at -0.0 sd",0,dropout_rate_anomaly,0.0532
+anomaly,real_noflags,"raise at -1.5 sd, recover at -0.0 sd",0,dropout_rate_no_flag,0.0181
+anomaly,real_noflags,"raise at -1.5 sd, recover at -0.0 sd",0,rate_ratio,2.9314
+anomaly,real_noflags,"raise at -1.5 sd, recover at -0.0 sd",0,ends_became_risk,0.004
+anomaly,real_noflags,"raise at -1.5 sd, recover at -0.0 sd",0,ends_recovered,0.0119
+anomaly,real_noflags,"raise at -1.5 sd, recover at -0.0 sd",0,ends_left,0.0556
+anomaly,real_noflags,"raise at -1.5 sd, recover at -0.0 sd",0,ends_open,0.9286
+anomaly,real_noflags,"raise at -1.5 sd, recover at -0.5 sd",1,episodes,252.0
+anomaly,real_noflags,"raise at -1.5 sd, recover at -0.5 sd",1,rows_with_flag,0.0592
+anomaly,real_noflags,"raise at -1.5 sd, recover at -0.5 sd",1,dropout_rate_anomaly,0.0546
+anomaly,real_noflags,"raise at -1.5 sd, recover at -0.5 sd",1,dropout_rate_no_flag,0.0181
+anomaly,real_noflags,"raise at -1.5 sd, recover at -0.5 sd",1,rate_ratio,3.0145
+anomaly,real_noflags,"raise at -1.5 sd, recover at -0.5 sd",1,ends_became_risk,0.004
+anomaly,real_noflags,"raise at -1.5 sd, recover at -0.5 sd",1,ends_recovered,0.0556
+anomaly,real_noflags,"raise at -1.5 sd, recover at -0.5 sd",1,ends_left,0.0556
+anomaly,real_noflags,"raise at -1.5 sd, recover at -0.5 sd",1,ends_open,0.8849
+anomaly,real_noflags,"raise at -1.5 sd, recover at -1.0 sd",0,episodes,252.0
+anomaly,real_noflags,"raise at -1.5 sd, recover at -1.0 sd",0,rows_with_flag,0.0561
+anomaly,real_noflags,"raise at -1.5 sd, recover at -1.0 sd",0,dropout_rate_anomaly,0.0576
+anomaly,real_noflags,"raise at -1.5 sd, recover at -1.0 sd",0,dropout_rate_no_flag,0.018
+anomaly,real_noflags,"raise at -1.5 sd, recover at -1.0 sd",0,rate_ratio,3.1944
+anomaly,real_noflags,"raise at -1.5 sd, recover at -1.0 sd",0,ends_became_risk,0.004
+anomaly,real_noflags,"raise at -1.5 sd, recover at -1.0 sd",0,ends_recovered,0.1587
+anomaly,real_noflags,"raise at -1.5 sd, recover at -1.0 sd",0,ends_left,0.0556
+anomaly,real_noflags,"raise at -1.5 sd, recover at -1.0 sd",0,ends_open,0.7817
+anomaly,real_noflags,"raise at -2.0 sd, recover at -0.5 sd",0,episodes,143.0
+anomaly,real_noflags,"raise at -2.0 sd, recover at -0.5 sd",0,rows_with_flag,0.0351
+anomaly,real_noflags,"raise at -2.0 sd, recover at -0.5 sd",0,dropout_rate_anomaly,0.0504
+anomaly,real_noflags,"raise at -2.0 sd, recover at -0.5 sd",0,dropout_rate_no_flag,0.0193
+anomaly,real_noflags,"raise at -2.0 sd, recover at -0.5 sd",0,rate_ratio,2.6153
+anomaly,real_noflags,"raise at -2.0 sd, recover at -0.5 sd",0,ends_became_risk,0.007
+anomaly,real_noflags,"raise at -2.0 sd, recover at -0.5 sd",0,ends_recovered,0.021
+anomaly,real_noflags,"raise at -2.0 sd, recover at -0.5 sd",0,ends_left,0.049
+anomaly,real_noflags,"raise at -2.0 sd, recover at -0.5 sd",0,ends_open,0.9231
+anomaly,semi_flags,"raise at -1.0 sd, recover at -0.5 sd",0,episodes,479.0
+anomaly,semi_flags,"raise at -1.0 sd, recover at -0.5 sd",0,rows_with_flag,0.0343
+anomaly,semi_flags,"raise at -1.0 sd, recover at -0.5 sd",0,dropout_rate_anomaly,0.0508
+anomaly,semi_flags,"raise at -1.0 sd, recover at -0.5 sd",0,dropout_rate_no_flag,0.0065
+anomaly,semi_flags,"raise at -1.0 sd, recover at -0.5 sd",0,rate_ratio,7.7811
+anomaly,semi_flags,"raise at -1.0 sd, recover at -0.5 sd",0,ends_became_risk,0.1086
+anomaly,semi_flags,"raise at -1.0 sd, recover at -0.5 sd",0,ends_recovered,0.7537
+anomaly,semi_flags,"raise at -1.0 sd, recover at -0.5 sd",0,ends_left,0.048
+anomaly,semi_flags,"raise at -1.0 sd, recover at -0.5 sd",0,ends_open,0.0898
+anomaly,semi_flags,"raise at -1.5 sd, recover at -0.0 sd",0,episodes,115.0
+anomaly,semi_flags,"raise at -1.5 sd, recover at -0.0 sd",0,rows_with_flag,0.0099
+anomaly,semi_flags,"raise at -1.5 sd, recover at -0.0 sd",0,dropout_rate_anomaly,0.0962
+anomaly,semi_flags,"raise at -1.5 sd, recover at -0.0 sd",0,dropout_rate_no_flag,0.0072
+anomaly,semi_flags,"raise at -1.5 sd, recover at -0.0 sd",0,rate_ratio,13.2904
+anomaly,semi_flags,"raise at -1.5 sd, recover at -0.0 sd",0,ends_became_risk,0.1478
+anomaly,semi_flags,"raise at -1.5 sd, recover at -0.0 sd",0,ends_recovered,0.713
+anomaly,semi_flags,"raise at -1.5 sd, recover at -0.0 sd",0,ends_left,0.087
+anomaly,semi_flags,"raise at -1.5 sd, recover at -0.0 sd",0,ends_open,0.0522
+anomaly,semi_flags,"raise at -1.5 sd, recover at -0.5 sd",1,episodes,115.0
+anomaly,semi_flags,"raise at -1.5 sd, recover at -0.5 sd",1,rows_with_flag,0.0077
+anomaly,semi_flags,"raise at -1.5 sd, recover at -0.5 sd",1,dropout_rate_anomaly,0.1235
+anomaly,semi_flags,"raise at -1.5 sd, recover at -0.5 sd",1,dropout_rate_no_flag,0.0072
+anomaly,semi_flags,"raise at -1.5 sd, recover at -0.5 sd",1,rate_ratio,17.106
+anomaly,semi_flags,"raise at -1.5 sd, recover at -0.5 sd",1,ends_became_risk,0.1304
+anomaly,semi_flags,"raise at -1.5 sd, recover at -0.5 sd",1,ends_recovered,0.7652
+anomaly,semi_flags,"raise at -1.5 sd, recover at -0.5 sd",1,ends_left,0.087
+anomaly,semi_flags,"raise at -1.5 sd, recover at -0.5 sd",1,ends_open,0.0174
+anomaly,semi_flags,"raise at -1.5 sd, recover at -1.0 sd",0,episodes,116.0
+anomaly,semi_flags,"raise at -1.5 sd, recover at -1.0 sd",0,rows_with_flag,0.0069
+anomaly,semi_flags,"raise at -1.5 sd, recover at -1.0 sd",0,dropout_rate_anomaly,0.1376
+anomaly,semi_flags,"raise at -1.5 sd, recover at -1.0 sd",0,dropout_rate_no_flag,0.0072
+anomaly,semi_flags,"raise at -1.5 sd, recover at -1.0 sd",0,rate_ratio,19.0846
+anomaly,semi_flags,"raise at -1.5 sd, recover at -1.0 sd",0,ends_became_risk,0.1293
+anomaly,semi_flags,"raise at -1.5 sd, recover at -1.0 sd",0,ends_recovered,0.7672
+anomaly,semi_flags,"raise at -1.5 sd, recover at -1.0 sd",0,ends_left,0.0862
+anomaly,semi_flags,"raise at -1.5 sd, recover at -1.0 sd",0,ends_open,0.0172
+anomaly,semi_flags,"raise at -2.0 sd, recover at -0.5 sd",0,episodes,43.0
+anomaly,semi_flags,"raise at -2.0 sd, recover at -0.5 sd",0,rows_with_flag,0.0032
+anomaly,semi_flags,"raise at -2.0 sd, recover at -0.5 sd",0,dropout_rate_anomaly,0.22
+anomaly,semi_flags,"raise at -2.0 sd, recover at -0.5 sd",0,dropout_rate_no_flag,0.0075
+anomaly,semi_flags,"raise at -2.0 sd, recover at -0.5 sd",0,rate_ratio,29.481
+anomaly,semi_flags,"raise at -2.0 sd, recover at -0.5 sd",0,ends_became_risk,0.3023
+anomaly,semi_flags,"raise at -2.0 sd, recover at -0.5 sd",0,ends_recovered,0.5116
+anomaly,semi_flags,"raise at -2.0 sd, recover at -0.5 sd",0,ends_left,0.186
+anomaly,semi_flags,"raise at -2.0 sd, recover at -0.5 sd",0,ends_open,0.0
+routing,semi_flags,"aid from 0.5, adviser up to 0.5",0,flagged_rows,3207.0
+routing,semi_flags,"aid from 0.5, adviser up to 0.5",0,to_financial_aid,0.1706
+routing,semi_flags,"aid from 0.5, adviser up to 0.5",0,to_adviser,0.8294
+routing,semi_flags,"aid from 0.5, adviser up to 0.5",0,to_both,0.0
+routing,semi_flags,"aid from 0.5, adviser up to 0.5",0,fee_leavers,401.0
+routing,semi_flags,"aid from 0.5, adviser up to 0.5",0,academic_leavers,1195.0
+routing,semi_flags,"aid from 0.5, adviser up to 0.5",0,fee_leavers_sent_to_aid,0.985
+routing,semi_flags,"aid from 0.5, adviser up to 0.5",0,academic_leavers_sent_to_adviser,0.9933
+routing,semi_flags,"aid from 0.6, adviser up to 0.4",1,flagged_rows,3207.0
+routing,semi_flags,"aid from 0.6, adviser up to 0.4",1,to_financial_aid,0.1681
+routing,semi_flags,"aid from 0.6, adviser up to 0.4",1,to_adviser,0.8288
+routing,semi_flags,"aid from 0.6, adviser up to 0.4",1,to_both,0.0031
+routing,semi_flags,"aid from 0.6, adviser up to 0.4",1,fee_leavers,401.0
+routing,semi_flags,"aid from 0.6, adviser up to 0.4",1,academic_leavers,1195.0
+routing,semi_flags,"aid from 0.6, adviser up to 0.4",1,fee_leavers_sent_to_aid,0.9875
+routing,semi_flags,"aid from 0.6, adviser up to 0.4",1,academic_leavers_sent_to_adviser,0.9941
+routing,semi_flags,"aid from 0.7, adviser up to 0.3",0,flagged_rows,3207.0
+routing,semi_flags,"aid from 0.7, adviser up to 0.3",0,to_financial_aid,0.1659
+routing,semi_flags,"aid from 0.7, adviser up to 0.3",0,to_adviser,0.8269
+routing,semi_flags,"aid from 0.7, adviser up to 0.3",0,to_both,0.0072
+routing,semi_flags,"aid from 0.7, adviser up to 0.3",0,fee_leavers,401.0
+routing,semi_flags,"aid from 0.7, adviser up to 0.3",0,academic_leavers,1195.0
+routing,semi_flags,"aid from 0.7, adviser up to 0.3",0,fee_leavers_sent_to_aid,0.99
+routing,semi_flags,"aid from 0.7, adviser up to 0.3",0,academic_leavers_sent_to_adviser,0.9958
+routing,semi_flags,"aid from 0.8, adviser up to 0.2",0,flagged_rows,3207.0
+routing,semi_flags,"aid from 0.8, adviser up to 0.2",0,to_financial_aid,0.1615
+routing,semi_flags,"aid from 0.8, adviser up to 0.2",0,to_adviser,0.8248
+routing,semi_flags,"aid from 0.8, adviser up to 0.2",0,to_both,0.0137
+routing,semi_flags,"aid from 0.8, adviser up to 0.2",0,fee_leavers,401.0
+routing,semi_flags,"aid from 0.8, adviser up to 0.2",0,academic_leavers,1195.0
+routing,semi_flags,"aid from 0.8, adviser up to 0.2",0,fee_leavers_sent_to_aid,0.9975
+routing,semi_flags,"aid from 0.8, adviser up to 0.2",0,academic_leavers_sent_to_adviser,0.9975
+recourse,real_flags,feasible: at most +2 points,0,feasible,0.1288
+recourse,real_flags,feasible: at most +3 points,0,feasible,0.2576
+recourse,real_flags,feasible: at most +4 points,1,feasible,0.4332
+recourse,real_flags,feasible: at most +5 points,0,feasible,0.5853
+recourse,real_flags,feasible: at most +6 points,0,feasible,0.7142
+recourse,real_flags,within observed: 90% quantile (+1.6 points),0,within_observed,0.0862
+recourse,real_flags,within observed: 95% quantile (+2.0 points),1,within_observed,0.1232
+recourse,real_flags,within observed: 99% quantile (+2.9 points),0,within_observed,0.2544
+recourse,real_noflags,feasible: at most +2 points,0,feasible,0.1266
+recourse,real_noflags,feasible: at most +3 points,0,feasible,0.2612
+recourse,real_noflags,feasible: at most +4 points,1,feasible,0.4231
+recourse,real_noflags,feasible: at most +5 points,0,feasible,0.5865
+recourse,real_noflags,feasible: at most +6 points,0,feasible,0.7236
+recourse,real_noflags,within observed: 90% quantile (+1.6 points),0,within_observed,0.0809
+recourse,real_noflags,within observed: 95% quantile (+2.0 points),1,within_observed,0.1226
+recourse,real_noflags,within observed: 99% quantile (+2.9 points),0,within_observed,0.2476
+recourse,semi_flags,feasible: at most +2 points,0,feasible,0.2394
+recourse,semi_flags,feasible: at most +3 points,0,feasible,0.3638
+recourse,semi_flags,feasible: at most +4 points,1,feasible,0.4766
+recourse,semi_flags,feasible: at most +5 points,0,feasible,0.5654
+recourse,semi_flags,feasible: at most +6 points,0,feasible,0.6346
+recourse,semi_flags,within observed: 90% quantile (+1.4 points),0,within_observed,0.1835
+recourse,semi_flags,within observed: 95% quantile (+1.8 points),1,within_observed,0.2176
+recourse,semi_flags,within observed: 99% quantile (+2.6 points),0,within_observed,0.3133

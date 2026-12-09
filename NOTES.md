@@ -2061,3 +2061,49 @@ Closes the open issue of T13 ("the AUROC gap for men in semester 1 is unexplaine
 **Open issues**
 - Why failing men stay more often is not in this data.
 - One checkpoint and one cohort; 66 male dropouts.
+
+---
+
+## Refinement: sensitivity of the chosen thresholds (2026-12-09)
+
+**Done**
+- `src/stride/explain/sensitivity.py`, `tests/test_design_sensitivity.py`. No training. Varies
+  the single values chosen in T21 (anomaly flag), T23 (routing) and T22 (recourse feasibility).
+- Output: `results/design_sensitivity.csv` (`adopted = 1` marks the configured setting).
+
+**Anomaly flag (T21): raise at -1.0 / -1.5 / -2.0 own sd; recover at 0 / -0.5 / -1.0**
+
+| | real layer, semester 2 | semi layer (demonstration) |
+|---|---|---|
+| episodes | 516 / 252 / 144 | 479 / 115 / 43 |
+| dropout rate, anomaly against no flag | 2.1 to 2.7 times in every setting | 8 to 29 times |
+| episodes still open at the end | 78% to 93% | 0% to 9% |
+| recovered | 1% to 16% | 51% to 77% |
+
+- The reading of T21 holds for every setting: the anomaly group leaves at least twice as often
+  as unflagged students; in the real layer most episodes cannot resolve within one semester.
+  Only the number of flags changes, by a factor of about 3.5 across the range.
+
+**Routing (T23): cut-offs from 0.5 / 0.5 to 0.8 / 0.2 (semi layer, 3,207 flagged rows)**
+- Share sent to financial aid 16% to 17%, to the adviser 82% to 83%, to both 0% to 1.4%.
+- New check against the simulated exit reason: of the 401 flagged rows of students who then
+  left for unpaid fees, 98.8% were routed to financial aid; of the 1,195 who left for academic
+  reasons, 99.4% to the adviser (adopted setting; 98.5% to 99.8% across settings).
+- The cut-offs hardly matter, because the fee-related share of the risk is almost always near
+  0 or near 1.
+
+**Recourse (T22)**
+- "Feasible" depends strongly on the limit: at most +2 / +3 / +4 / +5 / +6 points gives 13% /
+  26% / 43% / 59% / 71% in the real layer (24% to 63% in the semi layer).
+- "Within observed": 90% / 95% / 99% quantile of the gains flagged students made (+1.6 / +2.0 /
+  +2.9 points) gives 9% / 12% / 25% in the real layer (18% / 22% / 31% semi).
+
+**Reading**
+- T21 and T23 do not depend on the thresholds chosen. The routing rule is also right about why
+  students leave, as far as the simulation can show.
+- T22's feasibility rate is not a single number: it is a curve in the mark gain one is willing
+  to call achievable. The thesis should show the curve; the data-grounded range is roughly one
+  in ten to one in four in the real layer.
+
+**Open issues**
+- The routing check uses simulated exit reasons; the real layer has no dated fees and no reason.
