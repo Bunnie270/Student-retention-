@@ -137,16 +137,40 @@ def gaps(f: pd.DataFrame, groups: pd.DataFrame, fair: dict, n: int, seed: int, m
     return pd.DataFrame(rows)
 
 
+LEVELS = [0.005, 0.01, 0.02, 0.03, 0.05, 0.10]                        # candidate risk levels for the watch list
+
+
+def watch_levels(f: pd.DataFrame) -> pd.DataFrame:
+    """A watch list by risk LEVEL instead of a fixed share: unflagged students whose predicted risk is at least the level.
+
+    Per level and semester: how long the list gets (risk flag + watch list), how many failing stayers it reaches in the
+    semester, and how many listed rows were students who were fine. For comparison: the fixed top 20%."""
+    rows = []
+    options = [(f"risk at least {level:.1%}", ((f["p"] >= level) | (f["flag10"] == 1)).astype(int)) for level in LEVELS]
+    options += [("fixed share: top 20%", f["flag20"]), ("risk flag only: top 10%", f["flag10"])]
+    for name, listed in options:
+        g = f.assign(listed=listed.to_numpy())
+        for scope, part in [("all", g)] + [(f"semester {k}", g[g["sem_in_programme"] == k]) for k in sorted(g["sem_in_programme"].unique())]:
+            per = part.groupby(["student_id", "sem_in_programme"]).agg(outcome=("outcome", "first"), ever=("listed", "max"))
+            on = part[part["listed"] == 1]
+            rows.append(dict(watch_list=name, scope=scope, listed_share=part["listed"].mean(), in_need_share=(part["outcome"] != PASSED).mean(),
+                             failing_stayers_reached=per.loc[per["outcome"] == FAILED, "ever"].mean(),
+                             leavers_reached=per.loc[per["outcome"] == LEAVES, "ever"].mean(),
+                             listed_who_were_fine=(on["outcome"] == PASSED).mean() if len(on) else np.nan))
+    return pd.DataFrame(rows)
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
     fair, explain = G.load_config(), X.load_config()
     ds = load_dataset()
     groups, failed = G.student_groups(ds, fair), failed_terms(ds.enrolments)
     flags = pd.read_csv(RESULTS_DIR / "flags_rows.csv", dtype={"student_id": str})
-    out = {"summary": [], "detection": [], "gaps": []}
+    out = {"summary": [], "detection": [], "gaps": [], "watch_levels": []}
     for run in explain["flags"]["runs"]:
         f = frame(flags, run, failed)
-        tables = {"summary": summary(f), "detection": detection(f), "gaps": gaps(f, groups, fair, 500, fair["bootstrap"]["seed"])}
+        tables = {"summary": summary(f), "detection": detection(f), "gaps": gaps(f, groups, fair, 500, fair["bootstrap"]["seed"]),
+                  "watch_levels": watch_levels(f)}
         for key, t in tables.items():
             t.insert(0, "run", run)
             t.insert(1, "layer", f["layer"].iloc[0])

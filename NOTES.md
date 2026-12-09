@@ -60,7 +60,8 @@ screenshots in `results/screenshots/`.
 the top-10% flags in the real layer are on students in need; what counted as false alarms are
 failing students who stay. But a tenth of the cohort cannot cover a fifth in need: 59% of
 failing stayers are never flagged at 10%, 13% at 20%. The DSS therefore has a second tier, the
-watch list (the next 10% by the same score); the risk flag itself is unchanged.
+watch list: unflagged students whose predicted risk is at least 2% (a level, not a share; in the
+real layer it equals the top 20%). The risk flag itself is unchanged.
 
 **Not done / open.** TabPFN; `make all` run
 end to end in one go; a test on another institution's data.
@@ -2442,3 +2443,56 @@ Decided by the user after "T14 revisited".
   the 10% flag remains the first priority.
 - The upload page still shows its own "top 10% / top 20%" flags from project thresholds; it was
   not changed.
+
+---
+
+## Watch list by risk level instead of a fixed share (2026-12-09)
+
+Decided by the user. Supersedes the size rule of the previous entry ("the next 10%"); everything
+else in that entry stands.
+
+**Why.** A fixed 20% suits a cohort in which a fifth is in need (real layer: 19%). In the
+simulated semesters fewer are (21%, 14%, 12%, 8% in semesters 3-6), so a fixed 20% must list
+students who are fine: 43% of listed rows there, and at least 29% even with a perfect ranking.
+
+**Done**
+- `need.py`: `watch_levels` compares lists defined by a risk level (0.5% to 10%) with the fixed
+  top 20% and with the flag alone, overall and per semester:
+  `results/flags_vs_need_watch_levels.csv`.
+- Adopted: `watch_risk: 0.02` in `configs/app.yaml` (replaces `watch_capacity`). Watch list =
+  no risk flag and predicted risk of leaving this semester of at least 2%. The level was chosen
+  as the one that reproduces the top 20% in the real layer; it is a design choice.
+- `dss.py`, cohort page, fairness page (table "Who the lists reach, judged against need", per
+  semester) and tests updated; screenshots retaken.
+
+**Key numbers (risk flag + watch list)**
+
+| | listed | failing stayers reached | leavers reached | listed who were fine |
+|---|---|---|---|---|
+| real layer, fixed top 20% | 20.0% | 87% | 99% | 15% |
+| real layer, risk of at least 2% | 19.7% | 86% | 99% | 14% |
+| semi layer, fixed top 20% | 20.0% | 75% | 99% | 43% |
+| semi layer, risk of at least 2% | 13.7% | 56% | 99% | 29% |
+| semi layer, risk flag only | 10.0% | 38% | 92% | 23% |
+
+Per semester in the semi layer (risk of at least 2% / fixed 20%): listed 22% / 20%, 11% / 20%,
+10% / 20%, 10% / 20%; failing stayers reached 63% / 59%, 46% / 80%, 48% / 78%, 70% / 96%;
+listed who were fine 26% / 21%, 22% / 43%, 31% / 53%, 43% / 61%.
+
+**Reading**
+- In the real layer nothing changes: the level gives the list the fixed share gave.
+- In the simulated semesters the list now shrinks with the risk: from semester 4 on almost
+  nobody outside the risk flag has a 2% risk of leaving, so the watch list is nearly empty.
+- That is the trade-off, and it is a real one: the list is cleaner (29% fine instead of 43%)
+  and reaches fewer failing stayers (56% instead of 75%). The score is a risk of LEAVING; in
+  later semesters students who fail but are not at risk of leaving score low, and a level on
+  that score lets them go. A list meant to catch every failing student would need a score for
+  failing, not for leaving.
+- From semester 5 on even the 10% risk flag is larger than the share in need (12% and 8%), which
+  is why 31% to 43% of flagged rows there are students who were fine.
+
+**Open issues**
+- One level for all semesters and both layers; an institution would set it to its capacity.
+- Lower levels buy coverage at a known price (`flags_vs_need_watch_levels.csv`): at 0.5% the
+  semi-layer list reaches 73% of failing stayers with 40% of listed rows fine.
+- A model for "fails the semester" has not been built.

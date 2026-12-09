@@ -51,7 +51,7 @@ def cohort_page() -> None:
     a, b, c, d = st.columns(4)
     a.metric("Students enrolled", len(cohort))
     b.metric(f"Risk flag (top {cfg['capacity']:.0%})", int(cohort["risk_flag"].sum()))
-    c.metric(f"Watch list (to {cfg['watch_capacity']:.0%})", int(cohort["watch"].sum()))
+    c.metric(f"Watch list (risk from {cfg['watch_risk']:.0%})", int(cohort["watch"].sum()))
     d.metric("Anomaly flag", int(cohort["anomaly"].sum()))
     flagged = (cohort["risk_flag"] == 1) | (cohort["anomaly"] == 1)
     show = st.radio("Show", ["Flagged students", "Flagged and watch list", "Watch list only", "Anomaly flag only", "Everyone"], horizontal=True)
@@ -63,8 +63,8 @@ def cohort_page() -> None:
         "p": st.column_config.ProgressColumn("Dropout risk this semester", min_value=0.0, max_value=1.0, format="%.2f"),
         "risk_flag": "Risk flag", "watch": "Watch list", "anomaly": "Anomaly flag", "driver": "Main driver",
         "fee_share": st.column_config.NumberColumn("Fee-related share of risk", format="%.2f"), "route": "Route to"})
-    st.caption("Risk flag: among the highest risks of the checkpoint. Watch list: the next students by the same score; it "
-               "about doubles the share of students who fail a semester without leaving that are reached. Anomaly flag: a sharp "
+    st.caption("Risk flag: among the highest risks of the checkpoint. Watch list: students without the risk flag whose "
+               f"predicted risk is at least {cfg['watch_risk']:.0%}; it is long where many are at risk and short where few are. Anomaly flag: a sharp "
                "fall against the student's own record while the risk flag is off; it clears when a later checkpoint shows "
                "recovery. " + SUPPORT_NOTE)
     st.download_button("Download this list (CSV)", table.to_csv(index=False), file_name=f"cohort_S{sem}_{checkpoint}.csv")

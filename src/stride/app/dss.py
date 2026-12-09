@@ -22,7 +22,6 @@ import yaml
 
 from stride import CONFIGS_DIR, RESULTS_DIR, ROOT
 from stride.eval import accuracy as A
-from stride.eval.metrics import flag_top
 from stride.explain.disparity import SOURCES
 from stride.features.visibility import ASSESSMENT_DAYS
 
@@ -70,8 +69,7 @@ def load_rows(cfg: dict, results=RESULTS_DIR) -> pd.DataFrame:
     rows["risk_fee"] = rows["p"] * rows["fee_share"]
     rows["risk_academic"] = rows["p"] - rows["risk_fee"]
     rows["time"] = (rows["sem_in_programme"] - 1) * len(A.CHECKPOINTS) + rows["checkpoint"].map(A.CHECKPOINTS.index)
-    wider = flag_top(rows["p"].to_numpy(), rows["time"].to_numpy(), cfg["watch_capacity"])
-    rows["watch"] = (wider & (rows["risk_flag"] == 0).to_numpy()).astype(int)           # the next students by the same score
+    rows["watch"] = ((rows["p"] >= cfg["watch_risk"]) & (rows["risk_flag"] == 0)).astype(int)   # by risk level, not by share
     rows["route"] = route(rows["risk_flag"], rows["anomaly"], rows["fee_share"], cfg["routing"], rows["watch"])
     return rows.drop(columns=["y", "run", "layer"]).sort_values(["student_id", "time"]).reset_index(drop=True)
 
@@ -192,10 +190,12 @@ def audit(results=RESULTS_DIR) -> dict[str, pd.DataFrame]:
     r = r[(r["attribute"] == "gender") & r["run"].isin(["real_flags", "semi_flags"]) & r["measure"].isin(["recourse_exists", "feasible"])]
     out["Recourse"] = r[["layer", "measure", "group_value", "reference_value", "gap", "ci_lo", "ci_hi", "enough"]]
     if (results / "flags_vs_need_detection.csv").exists():                    # T14 revisited
-        n = pd.read_csv(results / "flags_vs_need_detection.csv")
-        n = n[(n["scope"] == "all") & n["run"].isin(["real_flags", "semi_flags"]) & n["flag"].isin(["risk flag, top 10%", "risk flag, top 20%"])]
-        out["Who the flags reach, judged against need (flag list = top 10%; with the watch list = top 20%)"] = n[
-            ["layer", "flag", "outcome", "student_semesters", "flagged_at_seq1", "flagged_in_semester", "never_flagged"]]
+        level = f"risk at least {load_config()['watch_risk']:.1%}"
+        n = pd.read_csv(results / "flags_vs_need_watch_levels.csv")
+        n = n[n["run"].isin(["real_flags", "semi_flags"]) & n["watch_list"].isin(["risk flag only: top 10%", level])]
+        n = n.assign(watch_list=n["watch_list"].replace({level: f"risk flag + watch list ({level})"}))
+        out["Who the lists reach, judged against need (leaves, or fails the semester and stays)"] = n[
+            ["layer", "scope", "watch_list", "in_need_share", "listed_share", "leavers_reached", "failing_stayers_reached", "listed_who_were_fine"]]
     layers = {"real": "real (semesters 1-2)", "semi": "semi-synthetic (demonstration)"}
     return {name: table.assign(layer=table["layer"].map(layers)).reset_index(drop=True) for name, table in out.items()}
 
