@@ -1,0 +1,6 @@
+# Refinement: what does the academic record of EARLIER semesters add to a prediction, semester by semester?
+# STRIDE retrained without every feature that describes earlier semesters; everything else as the final model.
+runs: [real_flags, real_flags_h, semi_flags]       # semi layer: method demonstration
+exclude_families: [cumulative, pass_mark_persistence, recovery_history, momentum, own_baseline_deviation]
+keep_state: [cur_units, cur_retake_units]          # state-token entries about the current term, which stay
+bootstrap: {n: 500, seed: 7}

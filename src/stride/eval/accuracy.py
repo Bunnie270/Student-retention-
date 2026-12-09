@@ -259,6 +259,7 @@ def reliability_figure(bins: pd.DataFrame, table: pd.DataFrame, layer: str, path
     fig.tight_layout(rect=(0, 0.03, 1, 0.92))
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=200, facecolor=SURFACE)
+    fig.savefig(path.with_suffix(".pdf"), facecolor=SURFACE)            # vector copy for the thesis
     plt.close(fig)
 
 

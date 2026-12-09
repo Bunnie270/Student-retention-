@@ -104,6 +104,7 @@ def finish(fig, title: str, layer: str, note: str, path) -> None:
     fig.tight_layout(rect=(0, 0.035, 1, 0.90))
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=200, facecolor=SURFACE)
+    fig.savefig(path.with_suffix(".pdf"), facecolor=SURFACE)            # vector copy for the thesis
     plt.close(fig)
 
 
@@ -209,6 +210,7 @@ def explanation_progression(layer: str) -> None:
              color=MUTED, fontsize=8)
     fig.tight_layout(rect=(0, 0.14 if wide else 0.20, 1, 0.86))
     fig.savefig(FIGURES / f"explanation_progression_{layer}.png", dpi=200, facecolor=SURFACE)
+    fig.savefig(FIGURES / f"explanation_progression_{layer}.pdf", facecolor=SURFACE)
     plt.close(fig)
 
 
