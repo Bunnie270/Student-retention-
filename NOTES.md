@@ -56,7 +56,12 @@ modest: the current semester's marks carry most of the signal.
 unseen upload sets in `demo_uploads/` score at AUROC 0.985 (real) without retraining;
 screenshots in `results/screenshots/`.
 
-**Not done / open.** T14 revisit (the user has not said what to change); TabPFN; `make all` run
+**Flags against need (T14 revisited).** Judged against "leaves or fails the semester", 99% of
+the top-10% flags in the real layer are on students in need; what counted as false alarms are
+failing students who stay. But a tenth of the cohort cannot cover a fifth in need: 59% of
+failing stayers are never flagged at 10%, 13% at 20%.
+
+**Not done / open.** TabPFN; `make all` run
 end to end in one go; a test on another institution's data.
 
 ---
@@ -2331,3 +2336,74 @@ Levels, real semester 2 after Seq1: AUROC 0.986 full, 0.982 without; AUPRC 0.861
   several real semesters of history, is not in the data.
 - Per-semester models have fewer training rows than the pooled final model; levels differ
   slightly from the final model's, the paired differences are like for like.
+
+---
+
+## T14 revisited: flags judged against need, not only against leaving (2026-12-09)
+
+The user's concern with T14: it looks at dropouts only, but students who fail and stay are also
+students the DSS should bring forward; scored against "did the student leave?" such a flag
+counts as a false alarm.
+
+**Done**
+- `src/stride/fairness/need.py`, `tests/test_need.py`. No training: the out-of-fold flags of T21.
+- Each student-semester is "leaves", "stays, failed the semester" (passed fewer than half of the
+  enrolled units, the project's own rule of T5) or "stays, passed". In need = the first two.
+  The semester's outcome is used only to judge the flags.
+- Flags: risk flag at 10% and at 20% capacity, anomaly flag, either.
+- Outputs: `results/flags_vs_need_summary.csv` (who is flagged, what the flagged are, ranking
+  quality for each target), `flags_vs_need_detection.csv` (per student-semester: flagged at Seq1,
+  in the semester, never; per semester), `flags_vs_need_gaps.csv` (by group, 95% bootstrap).
+
+**Key numbers, real layer, with fee flags (6,902 student-semesters: 520 leave, 816 fail and stay, 5,566 pass)**
+
+| | top 10% flagged | top 20% flagged |
+|---|---|---|
+| flagged students who leave | 61% | 37% |
+| flagged students who fail and stay | 38% | 48% |
+| flagged students who were fine | 0.7% | 15% |
+| leavers flagged in the semester | 89% | 99% |
+| failing stayers flagged in the semester (at Seq1) | 41% (33%) | 87% (78%) |
+| failing stayers never flagged | 59% | 13% |
+| students who pass, ever flagged | 0.3% | 5.7% |
+
+- Students in need are 19% of the cohort at a checkpoint (7.5% leave, 11.8% fail and stay): more
+  than a 10% capacity can hold.
+- The risk score ranks need almost as well as leaving: AUROC 0.974 for "in need" against 0.980
+  for leaving; among stayers it separates failing from passing at 0.959. The model was trained
+  on leaving only.
+- By semester (top 10%): 51% of failing stayers are flagged in semester 1, 24% in semester 2
+  (there the leavers alone nearly fill the capacity).
+- Anomaly flag: 69% of its flags are on students who pass; it reaches 6% of failing stayers.
+  With either flag, coverage of failing stayers rises only from 41% to 47%.
+- By group, failing stayers flagged in the semester: gender +6.1 points [-1.5, +14.3] at 10%,
+  -1.3 [-6.4, +3.6] at 20%; marital +2.8 [-6.5, +13.6]. No difference among leavers. Among
+  students who pass, men carry a flag slightly more often at 20% capacity (7.2% vs 5.0%,
+  +2.2 [+0.8, +3.7]). International and special needs: marked as too small.
+- Without fee flags: the same picture.
+
+**Semi layer (method demonstration)**
+- Top 10%: 50% of flagged leave, 27% fail and stay, 23% were fine; failing stayers flagged in
+  the semester 38% (75% at 20% capacity). AUROC for need 0.941 against 0.993 for leaving.
+- Students who pass are flagged more often when male (+1.8 points [+0.6, +2.8] at 10%).
+
+**Reading**
+- The flags are better than the accuracy tables suggested. In the real layer practically every
+  flagged student either leaves or fails the semester; "false alarms" in T12's sense are
+  students who need the adviser anyway.
+- The limit is capacity, not ranking. One student in five is in need and one in ten is flagged;
+  the model puts leavers first, so most failing stayers fall below the line. At 20% capacity
+  87% of them are reached, and 85% of the flags are still on students in need.
+- Failing stayers are flagged about equally across groups. The anomaly flag is not a way to
+  find them: it marks a change against the own record, and most failing stayers were failing
+  already.
+- For the DSS: if the aim includes students who should be at risk on their record, the
+  capacity is the setting to raise (or a second list ranked by the same score among unflagged
+  students). A second model trained on "fails the semester" is possible but not needed for
+  ranking: the present score already separates failing from passing stayers at 0.96.
+
+**Open issues**
+- "Failed the semester" is one definition of need; a mean mark below 10 or outstanding failed
+  units would give other counts.
+- The capacity of 10% was fixed in the task list; this entry does not change it anywhere.
+- Flags are thresholded per checkpoint over all enrolled students, as before.
