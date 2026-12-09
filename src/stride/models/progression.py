@@ -118,7 +118,7 @@ def figure(table: pd.DataFrame, layer: str) -> None:
     from stride.eval.thesis import FIGURES, BLUE, ORANGE, canvas, finish, label_axes
     from stride.eval.accuracy import INK, SURFACE
     t = table[(table["layer"] == layer) & (table["label"] == A.MAIN_LABEL) & (table["checkpoint"] == "seq1")].sort_values("sem_in_programme")
-    if t.empty:
+    if t["sem_in_programme"].nunique() < 2:                              # one semester is a number, not a chart
         return
     fig, (ax,) = canvas()
     for column, color, marker, name in (("auprc_full", BLUE, "o", "Full model"), ("auprc_no_history", ORANGE, "s", "Without the earlier semesters' record")):

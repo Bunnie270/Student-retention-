@@ -47,6 +47,11 @@ of the top five reasons, so the DSS shows the 5-seed average.
 - Routing matches the simulated exit reason for 99% of flagged students who leave.
 - Thresholds: conclusions hold across alternatives, except that recourse "feasibility" is a curve.
 
+**Progression.** What the earlier semesters' record adds, measured with one model per semester:
+in real semester 2 it matters right after Seq1 (AUPRC +0.023 [+0.008, +0.043]) and no longer by
+the exam; more for the two-semester label; up to +0.05 AUPRC in simulated semester 5. Real but
+modest: the current semester's marks carry most of the signal.
+
 **Prototype.** Five pages (cohort, student, fairness audit, model comparison, upload); two
 unseen upload sets in `demo_uploads/` score at AUROC 0.985 (real) without retraining;
 screenshots in `results/screenshots/`.
@@ -2266,3 +2271,63 @@ experiment (the holdout has been used).
 **Open issues**
 - As before: even spread over units, target mark for missed units, generated course marks.
 - A horizon into the next semester is still not covered.
+
+---
+
+## Refinement: what the earlier semesters add, semester by semester (2026-12-09)
+
+The thesis emphasis ("patterns establish over several semesters"), asked of the data directly.
+
+**Done**
+- `src/stride/models/progression.py`, `configs/progression.yaml`, `tests/test_progression.py`.
+- For each semester k >= 2, two STRIDE models trained on that semester's rows only: full, and
+  without the earlier semesters' academic record (cumulative, pass-mark persistence, recovery
+  history, momentum, own-baseline deviation; those state-token entries zeroed). The change from
+  Seq1 to Seq2 within the current semester is present information and is kept. Same folds, seeds
+  and settings; 16 runs of 25 fits in `artifacts/stride_progression/`.
+- Paired difference with 95% bootstrap over students (500), per semester and checkpoint.
+- Outputs: `results/progression_value.csv`, `results/figures/progression_value_semi.png` (+ pdf).
+- Two designs were discarded. (1) Removing the whole momentum family also removed the Seq1-to-Seq2
+  change of the current semester. (2) Removing the history from the single model fitted across
+  semesters failed its own check: in semester 1, where all 18 removed features are constant or
+  missing (verified), the reduced model was still worse (AUPRC -0.07), so that design measured
+  model flexibility as well as information. Per-semester models share nothing across semesters.
+  `train.py` gained `keep_features` for this.
+
+**Key numbers: without the earlier record minus full**
+
+| layer, label | semester | after Seq1: AUROC / AUPRC | after the exam: AUROC / AUPRC |
+|---|---|---|---|
+| real, this semester | 2 | -0.004 [-0.006, -0.003] / -0.023 [-0.043, -0.008] | +0.001 [-0.000, +0.002] / +0.009 [-0.005, +0.023] |
+| real, two semesters | 2 | -0.008 [-0.012, -0.003] / -0.017 [-0.024, -0.009] | -0.003 [-0.007, +0.002] / -0.005 [-0.011, +0.002] |
+| semi, this semester | 3 | -0.002 [-0.005, +0.001] / -0.017 [-0.032, -0.003] | -0.003 [-0.006, -0.001] / -0.016 [-0.028, -0.004] |
+| | 4 | 0.000 / -0.016 [-0.046, +0.014] | -0.001 / -0.015 [-0.037, +0.010] |
+| | 5 | -0.007 [-0.012, -0.002] / -0.052 [-0.082, -0.022] | -0.006 [-0.011, -0.002] / -0.043 [-0.071, -0.016] |
+| | 6 | -0.003 / -0.009 [-0.087, +0.065] | -0.002 / -0.037 [-0.110, +0.022] |
+
+Levels, real semester 2 after Seq1: AUROC 0.986 full, 0.982 without; AUPRC 0.861 and 0.838.
+
+**Reading**
+- The earlier record does add to the prediction, and it adds most when it should: right after
+  Seq1, before the current semester has produced many marks. By the exam of real semester 2 the
+  semester's own marks have replaced it entirely.
+- It matters more for the longer horizon (dropout within two semesters), where the current
+  semester alone says less.
+- The size is modest: about 0.02 AUPRC in the one real semester that can be tested, up to 0.05
+  in simulated semester 5. In this data the current semester's marks carry most of the signal.
+- No steady growth with the semester in the simulation (clear in semesters 3 and 5, not in 4 and
+  6, where there are few dropouts).
+
+**What this means for the thesis**
+- "Progression matters" can be claimed for early-in-semester warning and for the longer horizon,
+  with these numbers. It cannot be claimed as "most of the pattern": the data do not show that.
+- Together with the encoder experiment: time context is carried by the hand-built progression
+  features; they earn a small, measurable place; a sequence model on top of them does not.
+- The explanation side of progression is independent of this and stands (T18: history and
+  recent change take over the explanation from semester 2 on).
+
+**Limits**
+- One real semester with any history (semester 2, one earlier semester). The interesting case,
+  several real semesters of history, is not in the data.
+- Per-semester models have fewer training rows than the pooled final model; levels differ
+  slightly from the final model's, the paired differences are like for like.
