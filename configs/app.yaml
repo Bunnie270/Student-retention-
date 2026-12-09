@@ -2,9 +2,9 @@
 # (semesters 3-6, simulated), with out-of-fold predictions of the development students.
 run: semi_flags
 capacity: 0.10                  # risk flag: top share by risk at a checkpoint (as configs/explain.yaml)
-watch_risk: 0.02                # watch list: students without the risk flag whose predicted risk of leaving this semester
-                                # is at least this level. A level, not a share, so the list is short where few are at risk.
-                                # 2% gives the same list as the top 20% in the real layer (results/flags_vs_need_watch_levels.csv).
+watch_level: 0.5                # watch list: students without the risk flag whose NEED score (probability of failing the semester
+                                # or leaving, stride.models.need_score) is at least this level: more likely than not.
+                                # Comparison of levels and of the earlier leaving-risk rule: results/need_score_watch.csv.
 routing:                        # share of the predicted dropout risk that is fee-related (admin cause)
   financial_aid_from: 0.60      # at or above: financial aid
   adviser_up_to: 0.40           # at or below: academic adviser; in between: both

@@ -51,7 +51,7 @@ def cohort_page() -> None:
     a, b, c, d = st.columns(4)
     a.metric("Students enrolled", len(cohort))
     b.metric(f"Risk flag (top {cfg['capacity']:.0%})", int(cohort["risk_flag"].sum()))
-    c.metric(f"Watch list (risk from {cfg['watch_risk']:.0%})", int(cohort["watch"].sum()))
+    c.metric("Watch list (likely to fail or leave)", int(cohort["watch"].sum()))
     d.metric("Anomaly flag", int(cohort["anomaly"].sum()))
     flagged = (cohort["risk_flag"] == 1) | (cohort["anomaly"] == 1)
     show = st.radio("Show", ["Flagged students", "Flagged and watch list", "Watch list only", "Anomaly flag only", "Everyone"], horizontal=True)
@@ -61,10 +61,11 @@ def cohort_page() -> None:
     st.dataframe(table, hide_index=True, width="stretch", column_config={
         "rank": "Rank", "student_id": "Student",
         "p": st.column_config.ProgressColumn("Dropout risk this semester", min_value=0.0, max_value=1.0, format="%.2f"),
+        "need": st.column_config.ProgressColumn("Risk of failing or leaving", min_value=0.0, max_value=1.0, format="%.2f"),
         "risk_flag": "Risk flag", "watch": "Watch list", "anomaly": "Anomaly flag", "driver": "Main driver",
         "fee_share": st.column_config.NumberColumn("Fee-related share of risk", format="%.2f"), "route": "Route to"})
-    st.caption("Risk flag: among the highest risks of the checkpoint. Watch list: students without the risk flag whose "
-               f"predicted risk is at least {cfg['watch_risk']:.0%}; it is long where many are at risk and short where few are. Anomaly flag: a sharp "
+    st.caption("Risk flag: among the highest risks of the checkpoint. Watch list: students without the risk flag who are "
+               f"more likely than not to fail the semester or leave (a second score, at least {cfg['watch_level']:.0%}). Anomaly flag: a sharp "
                "fall against the student's own record while the risk flag is off; it clears when a later checkpoint shows "
                "recovery. " + SUPPORT_NOTE)
     st.download_button("Download this list (CSV)", table.to_csv(index=False), file_name=f"cohort_S{sem}_{checkpoint}.csv")
@@ -84,7 +85,7 @@ def student_page() -> None:
     a, b, c, d = st.columns(4)
     a.metric("Dropout risk this semester", f"{now['p']:.0%}")
     b.metric("Risk flag", "Yes" if now["risk_flag"] else ("Watch list" if now["watch"] else "No"))
-    c.metric("Anomaly flag", "Yes" if now["anomaly"] else "No")
+    c.metric("Risk of failing or leaving", f"{now['need']:.0%}", help="A second score: the probability of failing the semester or leaving.")
     d.metric("Route to", now["route"] or "No action")
     st.caption(SUPPORT_NOTE)
 

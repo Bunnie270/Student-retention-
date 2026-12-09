@@ -1,0 +1,100 @@
+run,layer,watch_list,scope,in_need_share,listed_share,failing_stayers_reached,failing_stayers_reached_at_seq1,leavers_reached,listed_who_were_fine
+real_flags,real,risk flag only,all,0.1936,0.1001,0.4056,0.3284,0.8942,0.0072
+real_flags,real,risk flag only,semester 1,0.1919,0.1,0.5089,0.4095,0.9205,0.0141
+real_flags,real,risk flag only,semester 2,0.1954,0.1002,0.2396,0.1981,0.8808,0.0
+real_flags,real,leaving risk at least 2%,all,0.1936,0.1967,0.8566,0.8113,0.9942,0.1424
+real_flags,real,leaving risk at least 2%,semester 1,0.1919,0.2025,0.9026,0.8608,0.983,0.1647
+real_flags,real,leaving risk at least 2%,semester 2,0.1954,0.1906,0.7827,0.7316,1.0,0.1175
+real_flags,real,fixed share: top 20% by leaving risk,all,0.1936,0.2001,0.8725,0.7794,0.9942,0.147
+real_flags,real,fixed share: top 20% by leaving risk,semester 1,0.1919,0.2001,0.9046,0.8151,0.983,0.1525
+real_flags,real,fixed share: top 20% by leaving risk,semester 2,0.1954,0.2001,0.8211,0.722,1.0,0.1412
+real_flags,real,need score at least 20%,all,0.1936,0.223,0.9645,0.9007,0.9923,0.1748
+real_flags,real,need score at least 20%,semester 1,0.1919,0.2232,0.9722,0.9304,0.9773,0.1802
+real_flags,real,need score at least 20%,semester 2,0.1954,0.2227,0.9521,0.853,1.0,0.1691
+real_flags,real,need score at least 30%,all,0.1936,0.2084,0.94,0.8713,0.9923,0.1342
+real_flags,real,need score at least 30%,semester 1,0.1919,0.2092,0.9583,0.9085,0.9773,0.1396
+real_flags,real,need score at least 30%,semester 2,0.1954,0.2077,0.9105,0.8115,1.0,0.1284
+real_flags,real,need score at least 40%,all,0.1936,0.1981,0.9252,0.8419,0.9904,0.1056
+real_flags,real,need score at least 40%,semester 1,0.1919,0.1977,0.9483,0.8847,0.9716,0.1067
+real_flags,real,need score at least 40%,semester 2,0.1954,0.1985,0.8882,0.7732,1.0,0.1043
+real_flags,real,need score at least 50%,all,0.1936,0.1895,0.9056,0.8076,0.9904,0.0823
+real_flags,real,need score at least 50%,semester 1,0.1919,0.1889,0.9384,0.841,0.9716,0.0847
+real_flags,real,need score at least 50%,semester 2,0.1954,0.19,0.853,0.754,1.0,0.0798
+real_flags,real,need score at least 60%,all,0.1936,0.1816,0.8824,0.7659,0.9904,0.066
+real_flags,real,need score at least 60%,semester 1,0.1919,0.1812,0.9264,0.7992,0.9716,0.0707
+real_flags,real,need score at least 60%,semester 2,0.1954,0.182,0.8115,0.7125,1.0,0.061
+real_flags,real,need score at least 70%,all,0.1936,0.1725,0.8517,0.7194,0.9904,0.0507
+real_flags,real,need score at least 70%,semester 1,0.1919,0.1701,0.8907,0.7535,0.9716,0.052
+real_flags,real,need score at least 70%,semester 2,0.1954,0.1749,0.7891,0.6645,1.0,0.0493
+real_noflags,real,risk flag only,all,0.1936,0.1001,0.402,0.3284,0.8885,0.0063
+real_noflags,real,risk flag only,semester 1,0.1919,0.1,0.5089,0.4115,0.9091,0.0122
+real_noflags,real,risk flag only,semester 2,0.1954,0.1002,0.23,0.1949,0.8779,0.0
+real_noflags,real,leaving risk at least 2%,all,0.1936,0.1966,0.864,0.8113,0.9942,0.1393
+real_noflags,real,leaving risk at least 2%,semester 1,0.1919,0.202,0.9125,0.8628,0.983,0.159
+real_noflags,real,leaving risk at least 2%,semester 2,0.1954,0.1908,0.7859,0.7284,1.0,0.1174
+real_noflags,real,fixed share: top 20% by leaving risk,all,0.1936,0.2001,0.8713,0.7782,0.9942,0.146
+real_noflags,real,fixed share: top 20% by leaving risk,semester 1,0.1919,0.2001,0.9105,0.8151,0.983,0.1507
+real_noflags,real,fixed share: top 20% by leaving risk,semester 2,0.1954,0.2001,0.8083,0.7188,1.0,0.1412
+real_noflags,real,need score at least 20%,all,0.1936,0.224,0.9694,0.9032,0.9923,0.1774
+real_noflags,real,need score at least 20%,semester 1,0.1919,0.2243,0.9781,0.9344,0.9773,0.1823
+real_noflags,real,need score at least 20%,semester 2,0.1954,0.2238,0.9553,0.853,1.0,0.1723
+real_noflags,real,need score at least 30%,all,0.1936,0.2089,0.94,0.8689,0.9923,0.1353
+real_noflags,real,need score at least 30%,semester 1,0.1919,0.2096,0.9563,0.9066,0.9773,0.1411
+real_noflags,real,need score at least 30%,semester 2,0.1954,0.2081,0.9137,0.8083,1.0,0.129
+real_noflags,real,need score at least 40%,all,0.1936,0.1982,0.9277,0.8358,0.9923,0.1062
+real_noflags,real,need score at least 40%,semester 1,0.1919,0.1979,0.9483,0.8748,0.9773,0.1099
+real_noflags,real,need score at least 40%,semester 2,0.1954,0.1985,0.8946,0.7732,1.0,0.1023
+real_noflags,real,need score at least 50%,all,0.1936,0.1903,0.9069,0.8002,0.9904,0.0875
+real_noflags,real,need score at least 50%,semester 1,0.1919,0.1895,0.9443,0.835,0.9716,0.089
+real_noflags,real,need score at least 50%,semester 2,0.1954,0.1912,0.8466,0.7444,1.0,0.0861
+real_noflags,real,need score at least 60%,all,0.1936,0.1811,0.8824,0.7659,0.9904,0.0654
+real_noflags,real,need score at least 60%,semester 1,0.1919,0.1798,0.9225,0.7913,0.9716,0.0718
+real_noflags,real,need score at least 60%,semester 2,0.1954,0.1824,0.8179,0.7252,1.0,0.0587
+real_noflags,real,need score at least 70%,all,0.1936,0.1723,0.8542,0.712,0.9904,0.0502
+real_noflags,real,need score at least 70%,semester 1,0.1919,0.1698,0.8926,0.7455,0.9716,0.0532
+real_noflags,real,need score at least 70%,semester 2,0.1954,0.1749,0.7923,0.6581,1.0,0.047
+semi_flags,semi,risk flag only,all,0.1429,0.1001,0.3844,0.3172,0.919,0.2329
+semi_flags,semi,risk flag only,semester 3,0.2127,0.1,0.1271,0.107,0.863,0.053
+semi_flags,semi,risk flag only,semester 4,0.1413,0.1001,0.4093,0.3418,0.9858,0.1866
+semi_flags,semi,risk flag only,semester 5,0.1191,0.1002,0.4811,0.3821,0.9889,0.3097
+semi_flags,semi,risk flag only,semester 6,0.083,0.1002,0.7,0.5875,1.0,0.4259
+semi_flags,semi,leaving risk at least 2%,all,0.1429,0.1371,0.5628,0.4725,0.9919,0.291
+semi_flags,semi,leaving risk at least 2%,semester 3,0.2127,0.2226,0.6254,0.5418,0.9883,0.2649
+semi_flags,semi,leaving risk at least 2%,semester 4,0.1413,0.1095,0.4641,0.3882,1.0,0.2218
+semi_flags,semi,leaving risk at least 2%,semester 5,0.1191,0.1002,0.4811,0.3821,0.9889,0.3097
+semi_flags,semi,leaving risk at least 2%,semester 6,0.083,0.1002,0.7,0.5875,1.0,0.4259
+semi_flags,semi,fixed share: top 20% by leaving risk,all,0.1429,0.2001,0.7522,0.6046,0.9919,0.4341
+semi_flags,semi,fixed share: top 20% by leaving risk,semester 3,0.2127,0.2001,0.5853,0.4047,0.9854,0.2136
+semi_flags,semi,fixed share: top 20% by leaving risk,semester 4,0.1413,0.2003,0.7975,0.6329,1.0,0.4316
+semi_flags,semi,fixed share: top 20% by leaving risk,semester 5,0.1191,0.2,0.783,0.6509,1.0,0.5273
+semi_flags,semi,fixed share: top 20% by leaving risk,semester 6,0.083,0.2,0.9562,0.875,1.0,0.6128
+semi_flags,semi,need score at least 20%,all,0.1429,0.1864,0.9714,0.8568,0.9919,0.2844
+semi_flags,semi,need score at least 20%,semester 3,0.2127,0.2558,0.9732,0.8428,0.9883,0.2279
+semi_flags,semi,need score at least 20%,semester 4,0.1413,0.179,0.9662,0.8354,1.0,0.2624
+semi_flags,semi,need score at least 20%,semester 5,0.1191,0.1632,0.9623,0.8396,0.9889,0.3304
+semi_flags,semi,need score at least 20%,semester 6,0.083,0.1329,0.9875,0.9375,1.0,0.3928
+semi_flags,semi,need score at least 30%,all,0.1429,0.1735,0.9581,0.8183,0.9887,0.2486
+semi_flags,semi,need score at least 30%,semester 3,0.2127,0.2335,0.9565,0.7926,0.9825,0.1759
+semi_flags,semi,need score at least 30%,semester 4,0.1413,0.1662,0.9536,0.7932,1.0,0.2226
+semi_flags,semi,need score at least 30%,semester 5,0.1191,0.1528,0.9434,0.8019,0.9889,0.3029
+semi_flags,semi,need score at least 30%,semester 6,0.083,0.1288,0.9875,0.925,1.0,0.381
+semi_flags,semi,need score at least 40%,all,0.1429,0.1647,0.9339,0.7753,0.9838,0.229
+semi_flags,semi,need score at least 40%,semester 3,0.2127,0.2195,0.9298,0.7391,0.9738,0.1474
+semi_flags,semi,need score at least 40%,semester 4,0.1413,0.1566,0.9241,0.7511,1.0,0.1989
+semi_flags,semi,need score at least 40%,semester 5,0.1191,0.1453,0.9104,0.7642,0.9889,0.2869
+semi_flags,semi,need score at least 40%,semester 6,0.083,0.126,0.9875,0.8938,1.0,0.3766
+semi_flags,semi,need score at least 50%,all,0.1429,0.1569,0.902,0.7434,0.9822,0.2134
+semi_flags,semi,need score at least 50%,semester 3,0.2127,0.2074,0.8896,0.699,0.9708,0.1251
+semi_flags,semi,need score at least 50%,semester 4,0.1413,0.1486,0.8861,0.7131,1.0,0.1827
+semi_flags,semi,need score at least 50%,semester 5,0.1191,0.1379,0.8868,0.7358,0.9889,0.2717
+semi_flags,semi,need score at least 50%,semester 6,0.083,0.1232,0.9688,0.8812,1.0,0.3695
+semi_flags,semi,need score at least 60%,all,0.1429,0.1505,0.8711,0.7093,0.9822,0.2027
+semi_flags,semi,need score at least 60%,semester 3,0.2127,0.1961,0.8428,0.6589,0.9708,0.1042
+semi_flags,semi,need score at least 60%,semester 4,0.1413,0.1428,0.8481,0.6835,1.0,0.1728
+semi_flags,semi,need score at least 60%,semester 5,0.1191,0.1331,0.8726,0.6887,0.9889,0.2658
+semi_flags,semi,need score at least 60%,semester 6,0.083,0.1209,0.9562,0.8688,1.0,0.3664
+semi_flags,semi,need score at least 70%,all,0.1429,0.1444,0.8392,0.6663,0.9789,0.1947
+semi_flags,semi,need score at least 70%,semester 3,0.2127,0.1857,0.8027,0.612,0.965,0.0838
+semi_flags,semi,need score at least 70%,semester 4,0.1413,0.1369,0.8186,0.6498,1.0,0.1629
+semi_flags,semi,need score at least 70%,semester 5,0.1191,0.1285,0.8349,0.6462,0.9889,0.2671
+semi_flags,semi,need score at least 70%,semester 6,0.083,0.1179,0.9438,0.8188,1.0,0.3688

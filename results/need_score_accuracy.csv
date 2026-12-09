@@ -1,0 +1,12 @@
+run,layer,scope,rows,in_need,failing_stayers,auroc_need_need_score,auprc_need_need_score,auroc_failing_among_stayers_need_score,auroc_need_leaving_risk,auprc_need_leaving_risk,auroc_failing_among_stayers_leaving_risk,ece_need_score,mean_need_score,observed_need
+real_flags,real,all,20706,4008,2448,0.9915,0.972,0.9885,0.974,0.9373,0.9594,0.0036,0.194,0.1936
+real_flags,real,semester 1,10617,2037,1509,0.9909,0.9714,0.9914,0.9775,0.9353,0.9728,0.0025,0.1928,0.1919
+real_flags,real,semester 2,10089,1971,939,0.992,0.9729,0.9841,0.9752,0.9421,0.9488,0.007,0.1952,0.1954
+real_noflags,real,all,20706,4008,2448,0.9915,0.972,0.9885,0.9748,0.9388,0.9607,0.0037,0.1942,0.1936
+real_noflags,real,semester 1,10617,2037,1509,0.9907,0.9708,0.9912,0.9791,0.9386,0.9749,0.0025,0.193,0.1919
+real_noflags,real,semester 2,10089,1971,939,0.9922,0.9733,0.9844,0.9756,0.9423,0.9495,0.0063,0.1955,0.1954
+semi_flags,semi,all,32025,4575,2724,0.9874,0.9407,0.9834,0.941,0.7906,0.9033,0.0041,0.1427,0.1429
+semi_flags,semi,semester 3,9057,1926,897,0.9815,0.9456,0.975,0.9441,0.852,0.8891,0.0122,0.2131,0.2127
+semi_flags,semi,semester 4,8028,1134,711,0.9882,0.9478,0.982,0.9408,0.7936,0.9068,0.0031,0.143,0.1413
+semi_flags,semi,semester 5,7605,906,636,0.9862,0.9205,0.9825,0.9256,0.7242,0.8949,0.0045,0.1175,0.1191
+semi_flags,semi,semester 6,7335,609,480,0.9943,0.9413,0.994,0.9509,0.7108,0.938,0.0042,0.0817,0.083

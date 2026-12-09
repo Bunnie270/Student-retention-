@@ -54,6 +54,8 @@ ID_COLUMNS = KEY_COLUMNS[:3]
 # causes per layer: names, and the event_code (T3) of each
 CAUSES = {"real": {"dropout": 1}, "semi": {"dropout_academic": 2, "dropout_admin": 3, "graduation": 4}}
 MAIN_LABEL, HORIZON_LABEL = "event", "y_dropout_h"
+# cause name of each single-cause label; names start with "dropout" so that the label's probability is the reported risk
+SINGLE_CAUSES = {HORIZON_LABEL: "dropout_h", "y_need": "dropout_or_fail"}
 
 
 @dataclass
@@ -101,12 +103,12 @@ class Workspace:
         keep = self.table["layer"] == layer
         if exclude_students:                                          # T12 sensitivity: e.g. "forced"
             keep &= self.table[exclude_students] == 0
-        if label == HORIZON_LABEL:
-            keep &= self.table[HORIZON_LABEL].notna()                 # window observed
+        if label != MAIN_LABEL:                                       # a single-cause label: a 0/1 column of the table
+            keep &= self.table[label].notna()                         # e.g. the two-semester window is observed
         position = np.flatnonzero(keep.to_numpy())
         rows = self.table.iloc[position].reset_index(drop=True)
-        if label == HORIZON_LABEL:
-            causes, event = ["dropout_h"], torch.as_tensor(rows[HORIZON_LABEL].to_numpy(dtype="int64"))
+        if label != MAIN_LABEL:
+            causes, event = [SINGLE_CAUSES.get(label, label)], torch.as_tensor(rows[label].to_numpy(dtype="int64"))
         else:
             causes = list(CAUSES[layer])
             code_to_event = {code: i + 1 for i, code in enumerate(CAUSES[layer].values())}

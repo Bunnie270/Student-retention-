@@ -69,7 +69,9 @@ def load_rows(cfg: dict, results=RESULTS_DIR) -> pd.DataFrame:
     rows["risk_fee"] = rows["p"] * rows["fee_share"]
     rows["risk_academic"] = rows["p"] - rows["risk_fee"]
     rows["time"] = (rows["sem_in_programme"] - 1) * len(A.CHECKPOINTS) + rows["checkpoint"].map(A.CHECKPOINTS.index)
-    rows["watch"] = ((rows["p"] >= cfg["watch_risk"]) & (rows["risk_flag"] == 0)).astype(int)   # by risk level, not by share
+    need = pd.read_csv(results / "need_cv_predictions.csv", dtype={"student_id": str})
+    rows = rows.merge(need.loc[need["run"] == cfg["run"], ID + ["need"]], on=ID, validate="one_to_one")
+    rows["watch"] = ((rows["need"] >= cfg["watch_level"]) & (rows["risk_flag"] == 0)).astype(int)   # likely to fail or leave, not flagged
     rows["route"] = route(rows["risk_flag"], rows["anomaly"], rows["fee_share"], cfg["routing"], rows["watch"])
     return rows.drop(columns=["y", "run", "layer"]).sort_values(["student_id", "time"]).reset_index(drop=True)
 
@@ -79,14 +81,14 @@ def cohort(rows: pd.DataFrame, sem: int, checkpoint: str) -> pd.DataFrame:
     c = rows[(rows["sem_in_programme"] == sem) & (rows["checkpoint"] == checkpoint)].sort_values("p", ascending=False)
     c = c.assign(rank=np.arange(1, len(c) + 1))
     c["driver"] = np.where(c["fee_share"] >= 0.5, "Fees", "Grades")
-    return c[["rank", "student_id", "p", "risk_flag", "watch", "anomaly", "driver", "fee_share", "route"]].reset_index(drop=True)
+    return c[["rank", "student_id", "p", "need", "risk_flag", "watch", "anomaly", "driver", "fee_share", "route"]].reset_index(drop=True)
 
 
 def history(rows: pd.DataFrame, student: str) -> pd.DataFrame:
     """A student's risk and flags at every checkpoint seen, in time order."""
     h = rows[rows["student_id"] == student].copy()
     h["point"] = "S" + h["sem_in_programme"].astype(str) + " " + h["checkpoint"]
-    return h[["point", "time", "sem_in_programme", "checkpoint", "p", "risk_academic", "risk_fee", "risk_flag", "watch", "anomaly", "route"]]
+    return h[["point", "time", "sem_in_programme", "checkpoint", "p", "need", "risk_academic", "risk_fee", "risk_flag", "watch", "anomaly", "route"]]
 
 
 def load_parts(cfg: dict, results=RESULTS_DIR) -> pd.DataFrame:
@@ -190,9 +192,9 @@ def audit(results=RESULTS_DIR) -> dict[str, pd.DataFrame]:
     r = r[(r["attribute"] == "gender") & r["run"].isin(["real_flags", "semi_flags"]) & r["measure"].isin(["recourse_exists", "feasible"])]
     out["Recourse"] = r[["layer", "measure", "group_value", "reference_value", "gap", "ci_lo", "ci_hi", "enough"]]
     if (results / "flags_vs_need_detection.csv").exists():                    # T14 revisited
-        level = f"risk at least {load_config()['watch_risk']:.1%}"
-        n = pd.read_csv(results / "flags_vs_need_watch_levels.csv")
-        n = n[n["run"].isin(["real_flags", "semi_flags"]) & n["watch_list"].isin(["risk flag only: top 10%", level])]
+        level = f"need score at least {load_config()['watch_level']:.0%}"
+        n = pd.read_csv(results / "need_score_watch.csv")
+        n = n[n["run"].isin(["real_flags", "semi_flags"]) & n["watch_list"].isin(["risk flag only", level])]
         n = n.assign(watch_list=n["watch_list"].replace({level: f"risk flag + watch list ({level})"}))
         out["Who the lists reach, judged against need (leaves, or fails the semester and stays)"] = n[
             ["layer", "scope", "watch_list", "in_need_share", "listed_share", "leavers_reached", "failing_stayers_reached", "listed_who_were_fine"]]

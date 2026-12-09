@@ -1,0 +1,9 @@
+# A second score next to the leaving risk: the probability that a student fails the semester or leaves ("in need").
+# Same STRIDE model, features, folds, seeds and settings as the final model; only the label differs.
+# The leaving model and its risk flag are not changed. Cross-validated only: the holdout has been used.
+runs:                         # base runs of configs/stride.yaml whose layer and fee-flag setting are reused
+  - real_flags
+  - real_noflags
+  - semi_flags
+levels: [0.2, 0.3, 0.4, 0.5, 0.6, 0.7]     # candidate levels of the need score for the watch list
+bootstrap: {n: 500, seed: 7}

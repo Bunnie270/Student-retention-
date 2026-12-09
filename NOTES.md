@@ -60,8 +60,9 @@ screenshots in `results/screenshots/`.
 the top-10% flags in the real layer are on students in need; what counted as false alarms are
 failing students who stay. But a tenth of the cohort cannot cover a fifth in need: 59% of
 failing stayers are never flagged at 10%, 13% at 20%. The DSS therefore has a second tier, the
-watch list: unflagged students whose predicted risk is at least 2% (a level, not a share; in the
-real layer it equals the top 20%). The risk flag itself is unchanged.
+watch list: unflagged students who are more likely than not to fail the semester or leave, by a
+second score trained on that outcome (entry "A second score"). With it 91% of failing stayers
+are reached in the real layer and 8% of listed students were fine. The risk flag is unchanged.
 
 **Not done / open.** TabPFN; `make all` run
 end to end in one go; a test on another institution's data.
@@ -2496,3 +2497,77 @@ listed who were fine 26% / 21%, 22% / 43%, 31% / 53%, 43% / 61%.
 - Lower levels buy coverage at a known price (`flags_vs_need_watch_levels.csv`): at 0.5% the
   semi-layer list reaches 73% of failing stayers with 40% of listed rows fine.
 - A model for "fails the semester" has not been built.
+
+---
+
+## A second score: probability of failing the semester or leaving (2026-12-09)
+
+Decided by the user. Supersedes the watch-list rule of the previous entry (leaving risk of at
+least 2%); the risk flag and the leaving model are unchanged.
+
+**Why.** The leaving risk ranks failing-but-staying students well in semesters 1-2 but not later,
+and a watch list built on it either lists many students who are fine (fixed share) or misses
+failing stayers (risk level).
+
+**Done**
+- `src/stride/models/need_score.py`, `configs/need_score.yaml`, `tests/test_need_score.py`.
+  `train.py`: a single-cause label can now be any 0/1 column of the table (`SINGLE_CAUSES`).
+- Label `y_need` = leaves at the end of the semester, or passes fewer than half of the enrolled
+  units. Same STRIDE (final settings), features, folds and seeds; 3 runs x 25 fits in
+  `artifacts/stride_need/`. The label is never an input (tested). Cross-validated only.
+- Outputs: `results/need_cv_predictions.csv`, `need_score_accuracy.csv`, `need_score_watch.csv`
+  (lists by need-score level against the earlier rules, per semester), `need_score_gaps.csv`.
+- App: watch list = no risk flag and need score of at least 0.5 (`watch_level` in
+  `configs/app.yaml`, replaces `watch_risk`). Cohort page shows the need score as a column; the
+  student page shows it as a number; the fairness page compares the lists per semester.
+  The level 0.5 ("more likely than not") was fixed as the natural reading of a calibrated
+  probability; the table of levels is in `need_score_watch.csv`.
+
+**Accuracy of the need score (out-of-fold, all checkpoints)**
+
+| | real layer | semi layer (demonstration) |
+|---|---|---|
+| AUROC for "in need": need score / leaving risk | 0.992 / 0.974 | 0.987 / 0.941 |
+| AUPRC for "in need": need score / leaving risk | 0.972 / 0.937 | 0.941 / 0.791 |
+| failing against passing among stayers (AUROC) | 0.988 / 0.959 | 0.983 / 0.903 |
+| calibration error of the need score | 0.004 | 0.004 |
+
+**Lists (risk flag + watch list)**
+
+| | listed | failing stayers reached (at Seq1) | leavers reached | listed who were fine |
+|---|---|---|---|---|
+| real, risk flag only | 10.0% | 41% (33%) | 89% | 0.7% |
+| real, leaving risk of at least 2% (before) | 19.7% | 86% (81%) | 99% | 14% |
+| real, need score of at least 0.5 (adopted) | 19.0% | 91% (81%) | 99% | 8% |
+| semi, leaving risk of at least 2% (before) | 13.7% | 56% (47%) | 99% | 29% |
+| semi, need score of at least 0.5 (adopted) | 15.7% | 90% (74%) | 98% | 21% |
+
+- Semi layer per semester with the adopted list: failing stayers reached 89%, 89%, 89%, 97% in
+  semesters 3-6 (before: 63%, 46%, 48%, 70%); listed 21%, 15%, 14%, 12% of students.
+- The 21% of listed students who were fine in the semi layer are mostly the risk flag's own
+  (23% of flagged rows there); the watch list adds few.
+- Without fee flags (real): 91% reached, 9% fine. AUROC for need 0.992.
+- By group, adopted list. Failing stayers reached: gender +2.9 points [-1.1, +7.4] (real),
+  +3.1 [-1.0, +6.8] (semi); marital +7.1 [+2.5, +10.7] (real: 96% against 89%), -0.6 (semi).
+  Students who pass and are listed at some point: men more often than women, 5.6% against 2.6%
+  (+2.9 [+1.6, +4.3]) in the real layer and 8.4% against 5.3% (+3.1 [+1.8, +4.4]) in the semi
+  layer. International and special needs: marked as too small.
+
+**Reading**
+- A score trained on the outcome an adviser cares about does clearly better at it than the
+  leaving risk: the list is about the same length, reaches more failing students who stay and
+  lists fewer students who were fine. The gain is largest in later semesters, where failing and
+  leaving come apart.
+- The two-tier design now reads: risk flag = most likely to leave (top 10%); watch list = more
+  likely than not to fail the semester or leave.
+- Fairness: failing students are reached about equally. Men who pass are listed about twice as
+  often as women who pass. That is the same pattern as the semester-1 ranking gap: more men have
+  failing marks during the semester and pass in the end. The cost is an unneeded adviser
+  contact, not a withheld one; it should be reported.
+
+**Open issues**
+- No explanation breakdown for the need score yet (the student page explains the leaving risk).
+  The T18 machinery would work on these models unchanged.
+- No holdout test for this score; the holdout was spent before it existed.
+- The need label counts a student with no enrolled units as not failing.
+- Routing of watch-list students still uses the fee-related share of the LEAVING risk.

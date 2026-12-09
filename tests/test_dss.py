@@ -40,11 +40,11 @@ def test_rows_are_the_semi_layer_without_outcomes_or_audit():
     flagged = (rows["risk_flag"] == 1) | (rows["anomaly"] == 1) | (rows["watch"] == 1)
     assert (rows.loc[flagged, "route"] != D.NONE).all() and (rows.loc[~flagged, "route"] == D.NONE).all()
     assert not ((rows["risk_flag"] == 1) & (rows["watch"] == 1)).any()                # two tiers, never both
-    assert (rows.loc[rows["watch"] == 1, "p"] >= CFG["watch_risk"]).all()              # a risk level, not a share
+    assert (rows.loc[rows["watch"] == 1, "need"] >= CFG["watch_level"]).all()          # by the need score, at a level
     unlisted = rows[(rows["watch"] == 0) & (rows["risk_flag"] == 0)]
-    assert (unlisted["p"] < CFG["watch_risk"]).all()
+    assert (unlisted["need"] < CFG["watch_level"]).all() and rows["need"].between(0, 1).all()
     size = rows.groupby("sem_in_programme")["watch"].mean()
-    assert size.loc[3] > size.loc[6]                                                   # shorter where fewer are at risk
+    assert size.loc[3] > size.loc[6] > 0                                               # shorter where fewer are in need, never empty
     cohort = D.cohort(rows, 3, "seq1")
     assert cohort["p"].is_monotonic_decreasing and cohort["rank"].tolist() == list(range(1, len(cohort) + 1))
     assert cohort["risk_flag"].mean() == pytest.approx(CFG["capacity"], abs=0.002)
