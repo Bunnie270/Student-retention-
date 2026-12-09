@@ -1,0 +1,4 @@
+# Experiment: does the sequence encoder add anything when the residual is only weakly penalised?
+# Everything else is the final setting (configs/stride.yaml). The final model is not changed.
+runs: [real_flags, real_flags_h, semi_flags, semi_flags_h]
+bootstrap: {n: 500, seed: 7}

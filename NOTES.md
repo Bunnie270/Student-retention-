@@ -2014,3 +2014,50 @@ Asked for by the user.
 **Open issues**
 - The cohort table shows its first ten rows in the screenshot (it scrolls in the app).
 - The thesis figures in `results/figures/` are separate files, not screenshots.
+
+---
+
+## Refinement: why the models rank men less well at the semester-1 exam (2026-12-09)
+
+Closes the open issue of T13 ("the AUROC gap for men in semester 1 is unexplained").
+
+**Done**
+- `src/stride/fairness/gender_gap.py`, `tests/test_gender_gap.py`. No training: cross-validated
+  predictions of all four models at the headline checkpoint, real layer, with fee flags.
+- Students are banded by their current-term mean mark (no mark, below 8, 8 to 10, 10 to 12, 12
+  or more). `auroc_adjusted`: men reweighted to women's mix of bands, separately among dropouts
+  and among stayers. 95% bootstrap over students (500).
+- Outputs: `results/gender_gap_semester1.csv`, `results/gender_gap_semester1_mix.csv`.
+
+**Key numbers (STRIDE; female / male)**
+
+| measure | female | male | male minus female |
+|---|---|---|---|
+| AUROC | 0.977 | 0.935 | -0.042 [-0.078, -0.015] |
+| AUROC with women's mix of bands | 0.977 | 0.973 | -0.005 [-0.011, +0.011] |
+| stayers with failing marks (below 10) | 15.7% | 32.2% | +16.5 points [+13.1, +19.0] |
+| dropout rate among students below 8 | 42.7% | 23.7% | -18.9 points [-27.4, -10.2] |
+| mean predicted risk among students below 8 | 0.33 | 0.31 | -0.02 [-0.05, +0.02] |
+| dropouts who were passing | 1 of 110 | 1 of 66 | no difference |
+
+- The mix among dropouts is the same for both genders (87% and 85% are below 8). The
+  difference is among stayers: twice as many male stayers have failing marks.
+- Every model: the gap disappears after the adjustment (logreg -0.006 [-0.014, +0.008], EBM
+  -0.008 [-0.024, +0.011], CatBoost +0.002 [-0.006, +0.019]).
+
+**Reading**
+- The gap is not about "quiet" dropouts and not about the model scoring men differently: at
+  failing marks men and women get the same risk. It comes from the outcomes. A failing mark is
+  followed by leaving for 43% of women and 24% of men, so among men many failing students stay,
+  and they are ranked next to the leavers. Poor marks simply separate leavers from stayers less
+  well for men in semester 1.
+- This matches T15 (at equal marks the model over-states men's semester-1 risk by 2 points
+  relative to outcomes) and explains why the gap closes in semester 2: by then the record
+  itself tells persistent strugglers from leavers.
+- Consequence for the DSS: in semester 1 a risk flag on a male student with failing marks is
+  more often a false alarm. That costs adviser time, not fairness of treatment; the flag still
+  leads to support.
+
+**Open issues**
+- Why failing men stay more often is not in this data.
+- One checkpoint and one cohort; 66 male dropouts.
