@@ -187,3 +187,34 @@ def audit(results=RESULTS_DIR) -> dict[str, pd.DataFrame]:
     out["Recourse"] = r[["layer", "measure", "group_value", "reference_value", "gap", "ci_lo", "ci_hi", "enough"]]
     layers = {"real": "real (semesters 1-2)", "semi": "semi-synthetic (demonstration)"}
     return {name: table.assign(layer=table["layer"].map(layers)).reset_index(drop=True) for name, table in out.items()}
+
+
+# ------------------------------------------------------------------------------- model comparison page
+COMPARED = {"auroc": "AUROC", "auprc": "AUPRC", "recall_top10": "Caught in top 10%", "recall_top20": "Caught in top 20%",
+            "ece": "Calibration error"}
+MODEL_NAMES = {"stride": "STRIDE", "logreg": "Logistic regression", "ebm": "EBM", "catboost": "CatBoost"}
+
+
+def model_comparison(results=RESULTS_DIR) -> dict[str, pd.DataFrame]:
+    """STRIDE next to the comparison models, with fee flags: cross-validation and the one-time holdout test.
+
+    One table per layer, label, scope and source; cells are "value [95% interval]"."""
+    scopes = [("real", "y_dropout", True, "Real layer, semester 1 after the exam (headline), dropout this semester"),
+              ("real", "y_dropout", False, "Real layer, all checkpoints of semesters 1-2, dropout this semester"),
+              ("real", "y_dropout_h", False, "Real layer, all checkpoints, dropout within two semesters"),
+              ("semi", "y_dropout", False, "Semi-synthetic layer (method demonstration), all checkpoints, dropout this semester")]
+    out = {}
+    for layer, label, headline, title in scopes:
+        for source, file in (("cross-validation", f"accuracy_{layer}.csv"), ("holdout students, tested once", f"accuracy_holdout_{layer}.csv")):
+            if not (results / file).exists():
+                continue
+            a = pd.read_csv(results / file)
+            a = a[a["variant"].isin(["default", "holdout"]) & (a["fee_flags"] == 1) & (a["label"] == label) & a["metric"].isin(list(COMPARED))]
+            a = a[(a["scope"] == "checkpoint") & (a["sem_in_programme"] == 1) & (a["checkpoint"] == "exam")] if headline else a[a["scope"] == "pooled"]
+            if a.empty:
+                continue
+            a = a.assign(cell=[f"{v:.3f} [{lo:.3f}, {hi:.3f}]" for v, lo, hi in zip(a["value"], a["ci_lo"], a["ci_hi"])])
+            wide = a.pivot(index="model", columns="metric", values="cell").reindex(list(MODEL_NAMES))[list(COMPARED)]
+            wide = wide.rename(index=MODEL_NAMES, columns=COMPARED).rename_axis("Model").reset_index()
+            out[f"{title}: {source} ({int(a['n'].iloc[0]):,} rows, {int(a['events'].iloc[0]):,} dropouts)"] = wide
+    return out

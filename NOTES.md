@@ -1980,3 +1980,37 @@ Asked for by the user: a dataset that mimics an institution's upload, without ou
   institution. Another institution's coding of entry attributes, marks and fees would differ.
 - Set B is simulated, as everything in semesters 3-6.
 - An institution that uploads students without course-unit rows gets no score for them.
+
+---
+
+## Screenshots of every page and a model comparison page (2026-12-09)
+
+Asked for by the user.
+
+**Done**
+- New app page **Model comparison** (`views.models_page`, `dss.model_comparison`): STRIDE next to
+  logistic regression, EBM and CatBoost, as "value [95% interval]" for AUROC, AUPRC, dropouts
+  caught in the top 10% and 20%, and calibration error. Cross-validation and the one-time
+  holdout test side by side, for the headline checkpoint, all real-layer checkpoints, the
+  two-semester label and the semi layer (labelled method demonstration), followed by the
+  accuracy-progression and reliability figures. Read from `results/accuracy_*.csv` and
+  `results/accuracy_holdout_*.csv`; no new numbers.
+- `src/stride/app/screenshots.py` (`python -m stride.app.screenshots`): starts its own copy of
+  the app, opens each page in the installed Chrome through Playwright, waits until the page has
+  finished computing and saves the whole page to `results/screenshots/`:
+  `01_cohort`, `02_student_highest_risk`, `03_student_fee_driven`, `04_student_one_term_setback`
+  (the two T24 worked cases), `05_fairness_audit`, `06_model_comparison`,
+  `07_upload_institution_A`, `08_upload_institution_B` (the two unseen upload sets, scored).
+- Pages can be opened by link, e.g. `?page=Student&sem=5&checkpoint=seq1&student=R00495`.
+- `.streamlit/config.toml`: light theme, so screenshots look the same on any machine.
+- `playwright` added to `requirements-optional.txt` (it uses the installed Chrome).
+- Every screenshot was opened and checked. Fixed on the way: a truncated chart label, an
+  oversized figure, fairness tables cut off at ten rows.
+- Correction to the previous entry: students without any course-unit row were not skipped
+  silently by the upload page; the file check already reported them. The extra message added
+  yesterday now appears only for students who have rows in other semesters but none in the
+  chosen one.
+
+**Open issues**
+- The cohort table shows its first ten rows in the screenshot (it scrolls in the app).
+- The thesis figures in `results/figures/` are separate files, not screenshots.

@@ -62,9 +62,9 @@ def show_results(result: pd.DataFrame, info: dict) -> None:
     a.metric("Students scored", f"{len(result):,}")
     b.metric("Flagged at 10% capacity", f"{flagged10:,}")
     c.metric("Flagged at 20% capacity", f"{flagged20:,}")
-    if info.get("not_scored"):
-        st.warning(f"{info['not_scored']:,} students in the students file have no course-unit rows in this semester "
-                   "and were not scored. Check whether they are enrolled.")
+    if info.get("other_semesters_only"):
+        st.warning(f"{info['other_semesters_only']:,} students have course-unit rows in other semesters but none in this "
+                   "one, and were not scored. Check whether they are enrolled.")
     st.caption(
         f"Average of {info['n_models']} trained models ({info['runs']['main']}); trained on {result['trained_on'].iloc[0]}. "
         f"A student is flagged when their risk is above the level that marked the top 10% "
@@ -128,7 +128,18 @@ def main() -> None:
     from stride.app import views as V
     st.set_page_config(page_title="STRIDE", layout="wide")
     pages = {"Cohort": V.cohort_page, "Student": V.student_page, "Fairness audit": V.fairness_page,
-             "Score uploaded students": upload_page}
+             "Model comparison": V.models_page, "Score uploaded students": upload_page}
+    # a link can open a page directly: ?page=Student&sem=6&checkpoint=seq1&student=R00495
+    link = st.query_params
+    if "page" not in st.session_state and link.get("page") in pages:
+        st.session_state["page"] = link["page"]
+        prefix = {"Cohort": "cohort", "Student": "student"}.get(link["page"])
+        if prefix and link.get("sem", "").isdigit():
+            st.session_state[f"{prefix}_sem"] = int(link["sem"])
+        if prefix and link.get("checkpoint") in ASSESSMENT_DAYS:
+            st.session_state[f"{prefix}_checkpoint"] = link["checkpoint"]
+        if link.get("student"):
+            st.session_state["student_id"] = link["student"]
     choice = st.sidebar.radio("View", list(pages), key="page")
     st.sidebar.caption("STRIDE decision-support prototype. Simulated data only.")
     pages[choice]()

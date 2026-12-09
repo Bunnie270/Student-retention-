@@ -71,7 +71,7 @@ def test_audit_tables_keep_the_layers_apart():
 
 
 @needs_results
-@pytest.mark.parametrize("page", ["Cohort", "Student", "Fairness audit"])
+@pytest.mark.parametrize("page", ["Cohort", "Student", "Fairness audit", "Model comparison"])
 def test_pages_render(page):
     from streamlit.testing.v1 import AppTest
     app = AppTest.from_file(str(ROOT / "src" / "stride" / "app" / "main.py"), default_timeout=120)
@@ -80,3 +80,13 @@ def test_pages_render(page):
     assert not app.exception, [e.value for e in app.exception]
     assert app.title[0].value == page
     assert any("imulated" in w.value for w in app.warning)                       # the banner
+
+
+@needs_results
+def test_model_comparison_tables():
+    tables = D.model_comparison()
+    assert any("holdout" in name for name in tables) and any("cross-validation" in name for name in tables)
+    for name, table in tables.items():
+        assert table["Model"].tolist() == list(D.MODEL_NAMES.values()), name
+        assert ("Real layer" in name) != ("Semi-synthetic" in name)                    # hard rule 3: never mixed
+        assert table["AUROC"].str.contains(r"\[").all()

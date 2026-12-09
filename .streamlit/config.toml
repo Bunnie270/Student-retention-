@@ -1,0 +1,6 @@
+# Light theme for every viewer, so that screenshots for the thesis look the same on any machine.
+[theme]
+base = "light"
+
+[browser]
+gatherUsageStats = false

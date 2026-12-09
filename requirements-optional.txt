@@ -1,2 +1,4 @@
 # Optional: TabPFN comparison model (T7, real layer only). Large download (model weights).
 tabpfn>=2.0
+# Optional: screenshots of the app (python -m stride.app.screenshots); uses the installed Chrome, no browser download.
+playwright>=1.40

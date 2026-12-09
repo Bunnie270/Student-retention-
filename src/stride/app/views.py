@@ -74,7 +74,9 @@ def student_page() -> None:
     sem, checkpoint = pick_checkpoint(rows, "student")
     cohort = D.cohort(rows, sem, checkpoint)
     label = lambda s: f"{s}  (rank {int(cohort.loc[cohort['student_id'] == s, 'rank'].iloc[0])} of {len(cohort)})"
-    student = st.selectbox("Student (highest risk first)", cohort["student_id"].tolist(), format_func=label)
+    if st.session_state.get("student_id") not in set(cohort["student_id"]):      # e.g. after the checkpoint was changed
+        st.session_state.pop("student_id", None)
+    student = st.selectbox("Student (highest risk first)", cohort["student_id"].tolist(), format_func=label, key="student_id")
     now = cohort[cohort["student_id"] == student].iloc[0]
     a, b, c, d = st.columns(4)
     a.metric("Dropout risk this semester", f"{now['p']:.0%}")
@@ -90,7 +92,7 @@ def student_page() -> None:
     long["kind"] = long["kind"].map({"risk_academic": "Academic risk", "risk_fee": "Fee-related risk"})
     chart = alt.Chart(long).mark_line(point=alt.OverlayMarkDef(size=70), strokeWidth=2).encode(
         x=alt.X("point:N", sort=history["point"].tolist(), title="Checkpoint", axis=alt.Axis(labelAngle=0)),
-        y=alt.Y("risk:Q", title="Predicted risk of leaving this semester", scale=alt.Scale(domain=[0, 1]), axis=alt.Axis(format="%")),
+        y=alt.Y("risk:Q", title="Risk of leaving this semester", scale=alt.Scale(domain=[0, 1]), axis=alt.Axis(format="%")),
         color=alt.Color("kind:N", title=None, scale=alt.Scale(domain=["Academic risk", "Fee-related risk"], range=[BLUE, ORANGE])),
         tooltip=["point", "kind", alt.Tooltip("risk:Q", format=".1%")]).properties(height=280)
     st.altair_chart(chart, width="stretch")
@@ -104,7 +106,7 @@ def student_page() -> None:
     st.subheader("Why: explanation breakdown")
     bars = D.breakdown(parts, student, sem, checkpoint)
     chart = alt.Chart(bars).mark_bar(cornerRadiusEnd=4, height=14).encode(
-        y=alt.Y("part:N", sort=list(D.PART_LABELS.values()), title=None),
+        y=alt.Y("part:N", sort=list(D.PART_LABELS.values()), title=None, axis=alt.Axis(labelLimit=260)),
         x=alt.X("contribution:Q", title="Contribution to the risk, relative to the average student (logit)"),
         color=alt.Color("direction:N", title=None, scale=alt.Scale(domain=["Raises risk", "Lowers risk"], range=[ORANGE, BLUE])),
         column=alt.Column("cause:N", title=None),
@@ -135,6 +137,25 @@ def fairness_page() -> None:
                "interval includes zero is not established. Rows marked 0 under enough are too small to interpret.")
     for name, table in D.audit().items():
         st.subheader(name)
-        st.dataframe(table.round(3), hide_index=True, width="stretch")
-    st.caption("Sources: results/fairness_gaps_*.csv (T13), detection_delay_gaps_*.csv (T14), explanation_disparity.csv (T20), "
-               "flags_gaps.csv (T21), recourse_gaps.csv (T22). Other attributes and models are in those files.")
+        st.dataframe(table.round(3), hide_index=True, width="stretch", height=38 + 35 * len(table))    # every row visible
+    st.caption("Sources: `results/fairness_gaps_*.csv` (T13), `detection_delay_gaps_*.csv` (T14), `explanation_disparity.csv` (T20), "
+               "`flags_gaps.csv` (T21), `recourse_gaps.csv` (T22). Other attributes and models are in those files.")
+
+
+def models_page() -> None:
+    st.title("Model comparison")
+    st.warning("STRIDE next to the comparison models trained on the same checkpoint features. Semesters 1-2 are the real layer; "
+               "the semi-synthetic layer is simulated and shown as a method demonstration.")
+    st.caption("With the real fee flags. Cells are the value and its 95% bootstrap interval over students. Cross-validation: every "
+               "student is predicted by models that did not train on them. Holdout: 885 students set aside from the start and "
+               "tested once, after everything was fixed.")
+    for name, table in D.model_comparison().items():
+        st.markdown(f"**{name}**")
+        st.dataframe(table, hide_index=True, width="stretch")
+    for layer, title in (("real", "Real layer (semesters 1-2)"), ("semi", "Semi-synthetic layer: method demonstration")):
+        figures = [RESULTS_DIR / "figures" / f"{kind}_{layer}.png" for kind in ("accuracy_progression", "reliability")]
+        if all(f.exists() for f in figures):
+            st.subheader(f"Accuracy at each checkpoint and calibration: {title}")
+            for f in figures:
+                st.image(str(f), width=900)
+    st.caption("Sources: `results/accuracy_*.csv` (T12), `results/accuracy_holdout_*.csv` (final test), `results/figures/`.")
