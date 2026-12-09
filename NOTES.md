@@ -2,6 +2,60 @@
 
 One entry per finished task: what was done, key numbers, open issues.
 
+## Current results at a glance (updated 2026-12-09)
+
+Start here. The entries below are in the order the work was done; several early ones are
+superseded. Where an entry disagrees with this summary, this summary and the later entry are right.
+
+**The model.** Final STRIDE = searched settings + `residual_l2 = 0.25` + current-term features in
+the head. It is in effect an additive hazard model; the transformer adds nothing even when it is
+allowed to (entries "Final STRIDE setting" and "does the sequence encoder add anything").
+T10-T18 entries describe the first setting; their numbers are archived in `results/l2_tuned/`.
+
+**Accuracy, real layer, with fee flags (STRIDE).**
+
+| | cross-validation | holdout (tested once) |
+|---|---|---|
+| semester 1 exam: AUROC | 0.963 [0.949, 0.974] | 0.965 [0.950, 0.978] |
+| semester 1 exam: AUPRC | 0.581 [0.510, 0.655] | 0.566 [0.422, 0.721] |
+| all checkpoints: AUROC / AUPRC | 0.980 / 0.787 | 0.982 / 0.818 |
+| two-semester label: AUROC | 0.907 | 0.900 |
+
+Level with logistic regression and CatBoost on ranking, ahead of EBM; CatBoost's
+cross-validated lead on AUPRC at the headline checkpoint is not confirmed on the holdout.
+Semesters 3-6 are simulated: AUROC 0.992, a method demonstration only.
+
+**Fairness.**
+- Men are ranked less well at the semester-1 exam (AUROC gap -0.042), gone by semester 2. Cause
+  found: failing men stay on far more often than failing women; the model scores both the same
+  at equal marks (entry "why the models rank men less well").
+- No gender gap in detection delay on the DSS flag, no model-made cumulative disadvantage,
+  the entry profile is the proxy channel for audit attributes but is not used against groups on
+  the this-semester label; it does raise the two-semester risk of men and non-single students.
+- Biased sanction recording is visible in the data audit and barely moves risk gaps.
+- International (94) and special-needs (42) students are too few to audit.
+
+**Explanations.** Complete for every prediction (largest residual share 0.06). Event
+contributions are faithful (deleting named events moves the prediction 3.6 times more than
+random ones). Stable within a semester, rebuilt at each new one; two seeds agree on about half
+of the top five reasons, so the DSS shows the 5-seed average.
+
+**Flags, recourse, routing.**
+- Anomaly flag: rare; the flagged group leaves at least twice as often as unflagged students.
+- Recourse on STRIDE itself (T22 redone): within the mark gains flagged students actually make,
+  about 12% (one assessment) to 15% (rest of the semester) can clear the flag in the real layer.
+- Routing matches the simulated exit reason for 99% of flagged students who leave.
+- Thresholds: conclusions hold across alternatives, except that recourse "feasibility" is a curve.
+
+**Prototype.** Five pages (cohort, student, fairness audit, model comparison, upload); two
+unseen upload sets in `demo_uploads/` score at AUROC 0.985 (real) without retraining;
+screenshots in `results/screenshots/`.
+
+**Not done / open.** T14 revisit (the user has not said what to change); TabPFN; `make all` run
+end to end in one go; a test on another institution's data.
+
+---
+
 ## T1. Environment (2026-11-21)
 
 **Done**

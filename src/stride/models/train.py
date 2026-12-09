@@ -308,6 +308,8 @@ def cross_validate(ws: Workspace, run: dict, cfg: dict, hp: dict | None = None, 
     data = ws.run(run["name"], run["layer"], run["fee_flags"], exclude_families or run.get("exclude_families", ()),
                   run.get("label", MAIN_LABEL), run.get("drop_token_types", ()), run.get("drop_state", ()),
                   run.get("exclude_students"), run.get("current_features"))
+    # single features kept although their family is excluded (progression experiment)
+    data.columns = data.columns + [c for c in run.get("keep_features", []) if c not in data.columns]
     hp = hp or tuned(run["layer"], cfg)
     out_dir = out_dir or ARTIFACTS / run["name"]
     out_dir.mkdir(parents=True, exist_ok=True)
