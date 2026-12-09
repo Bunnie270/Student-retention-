@@ -183,6 +183,7 @@ def audit(results=RESULTS_DIR) -> dict[str, pd.DataFrame]:
           & f["measure"].isin(["anomaly_raised", "recovered", "became_risk", "risk_change_at_recovery"])]
     out["Anomaly flags"] = f[["layer", "measure", "group_value", "reference_value", "gap", "ci_lo", "ci_hi", "enough"]]
     r = pd.read_csv(results / "recourse_gaps.csv")
+    r = r[r["horizon"] == "next"] if "horizon" in r.columns else r
     r = r[(r["attribute"] == "gender") & r["run"].isin(["real_flags", "semi_flags"]) & r["measure"].isin(["recourse_exists", "feasible"])]
     out["Recourse"] = r[["layer", "measure", "group_value", "reference_value", "gap", "ci_lo", "ci_hi", "enough"]]
     layers = {"real": "real (semesters 1-2)", "semi": "semi-synthetic (demonstration)"}

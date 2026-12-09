@@ -38,6 +38,7 @@ recourse:
     - {name: real_flags, layer: real}
     - {name: real_noflags, layer: real}
     - {name: semi_flags, layer: semi}
+  horizons: [next, rest]        # one assessment ahead; the rest of the semester (Seq1 flag judged after the exam)
   mark_step: 1.0                # grid of the mean mark at the next assessment on which STRIDE is evaluated
   total_cfs: 5                  # counterfactuals asked of DiCE per student; the lowest mark is kept
   sample_size: 500              # DiCE random sampling: candidates per student

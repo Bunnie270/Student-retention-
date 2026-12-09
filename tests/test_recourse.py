@@ -142,6 +142,7 @@ def test_saved_tables():
     assert set(case["run"]) == {r["name"] for r in cfg["runs"]} and set(case["checkpoint"]) == {"seq2", "exam"}
     assert (case.loc[case["layer"] == "real", "sem_in_programme"] <= 2).all()
     assert (case["risk"] - case["p"]).abs().max() < 2e-4                      # the unchanged copy is STRIDE's own prediction
+    assert set(case["horizon"]) == set(cfg["horizons"]) and set(case.loc[case["horizon"] == "rest", "checkpoint"]) == {"exam"}
     found = case.dropna(subset=["cf_next_mark"])
     assert found["cf_next_mark"].between(0, 20).all() and (found["below_already"] == 0).all()
     assert (found.loc[found["layer"] == "real", "cf_pay_fees"] == 1).all()    # no fee action exists in the real layer
@@ -151,3 +152,22 @@ def test_saved_tables():
     need = case[case["below_already"] == 0]
     assert ((need["dice_found"] == 1) <= (need["recourse_exists"] == 1)).all()   # DiCE cannot find what the full grid rules out
     assert not (RESULTS_DIR / "recourse_model.csv").exists()                  # the stand-in model is gone
+
+
+@needs_models
+def test_rest_of_semester_changes_both_remaining_assessments(setup):
+    ds, table, flags, _, _ = setup
+    cases = R.load_cases("semi_flags", table, flags, horizon="rest")
+    assert set(cases["checkpoint"]) == {"exam"}
+    f = flags[flags["run"] == "semi_flags"].set_index(R.A.ID)["risk_flag"]
+    assert all(f[(s, k, "seq1")] == 1 for s, k in cases[["student_id", "sem_in_programme"]].itertuples(index=False))
+    sample = cases.iloc[:: max(1, len(cases) // 40)].reset_index(drop=True)
+    sample["case"] = np.arange(len(sample))
+    original = sample[R.A.ID].merge(table, on=R.A.ID)
+    rows, _ = R.stride_inputs(*R.clone_dataset(ds, sample, mark=13.0, attend=True, horizon="rest"))
+    assert rows["cur_seq2_mean"].between(12.0, 13.0 + 1e-6).all() and rows["cur_exam_mean"].between(12.0, 13.0 + 1e-6).all()
+    assert rows["cur_seq2_absent"].max() == 0 and rows["cur_exam_absent"].max() == 0
+    np.testing.assert_allclose(rows["cur_seq1_mean"], original["cur_seq1_mean"], equal_nan=True)     # the past stays
+    np.testing.assert_allclose(rows["cum_cgpa"], original["cum_cgpa"], equal_nan=True)
+    one, _ = R.stride_inputs(*R.clone_dataset(ds, sample, mark=13.0, attend=True, horizon="next"))   # one ahead: the exam only
+    np.testing.assert_allclose(one["cur_seq2_mean"], original["cur_seq2_mean"], equal_nan=True)

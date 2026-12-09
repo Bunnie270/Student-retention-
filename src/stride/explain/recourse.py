@@ -19,6 +19,9 @@ How a counterfactual is written into the records
                their mean becomes the target (clipped to 0-20);
   attend_all   a unit that was missed at the next assessment gets the target mark;
   pay_fees     one payment of the outstanding amount, dated on the checkpoint day.
+Two horizons (configs/explain.yaml: recourse.horizons): "next" looks one assessment ahead (flagged
+at a checkpoint, judged at the next); "rest" covers the rest of the semester (flagged after Seq1,
+judged after the exam, with BOTH remaining assessments changed to the target mark).
 Rebuilding records per candidate is slow inside DiCE's sampling, so STRIDE is evaluated once on
 a grid per student (next_mark in steps of `mark_step`, attend_all yes/no, pay_fees yes/no) and
 DiCE (random sampling, model agnostic) searches that grid. Of the counterfactuals it returns,
@@ -76,23 +79,30 @@ MEASURES = ["below_already", "recourse_exists", "dice_found", "feasible", "withi
 
 
 # ------------------------------------------------------------------------------- cases
-def load_cases(run: str, table: pd.DataFrame, flags: pd.DataFrame) -> pd.DataFrame:
-    """Next-checkpoint rows of the students who had STRIDE's risk flag at the previous checkpoint.
+def load_cases(run: str, table: pd.DataFrame, flags: pd.DataFrame, horizon: str = "next") -> pd.DataFrame:
+    """Rows at which recourse is judged, for the students who had STRIDE's risk flag earlier in the semester.
 
+    horizon "next": flagged at one checkpoint, judged at the next one (one assessment ahead).
+    horizon "rest": flagged after Seq1, judged after the exam (the two remaining assessments).
     table: modelling table (features as they actually were). flags: results/flags_rows.csv."""
     f = flags[flags["run"] == run].copy()
     f["time"] = (f["sem_in_programme"] - 1) * len(A.CHECKPOINTS) + f["checkpoint"].map(A.CHECKPOINTS.index)
     f = f.sort_values(["student_id", "time"])
     f["threshold"] = f["time"].map(f[f["risk_flag"] == 1].groupby("time")["p"].min())     # lowest flagged risk of the checkpoint
     same_term = f.groupby(["student_id", "sem_in_programme"])
-    f["flagged_before"] = same_term["risk_flag"].shift(1).fillna(0)
-    cases = f[(f["flagged_before"] == 1) & f["checkpoint"].isin(list(PREVIOUS))][A.ID + ["p", "threshold"]]
+    f["flagged_before"] = same_term["risk_flag"].shift(2 if horizon == "rest" else 1).fillna(0)
+    judged = ["exam"] if horizon == "rest" else list(PREVIOUS)
+    cases = f[(f["flagged_before"] == 1) & f["checkpoint"].isin(judged)][A.ID + ["p", "threshold"]]
     cases = cases.merge(table[A.ID + ["fold", "cur_units", "cur_seq1_mean", "cur_seq2_mean", "cur_exam_mean", "cur_seq2_absent",
                                       "cur_exam_absent", "na_fee_balance_ratio"]], on=A.ID, validate="one_to_one")
     seq2 = cases["checkpoint"] == "seq2"
     cases["previous_mark"] = np.where(seq2, cases["cur_seq1_mean"], cases["cur_seq2_mean"])
     cases["next_mark"] = np.where(seq2, cases["cur_seq2_mean"], cases["cur_exam_mean"])
     cases["next_absent"] = np.where(seq2, cases["cur_seq2_absent"], cases["cur_exam_absent"])
+    if horizon == "rest":                                             # both remaining assessments: Seq2 and the exam
+        cases["previous_mark"] = cases["cur_seq1_mean"]
+        cases["next_mark"] = cases[["cur_seq2_mean", "cur_exam_mean"]].mean(axis=1)
+        cases["next_absent"] = cases[["cur_seq2_absent", "cur_exam_absent"]].sum(axis=1)
     cases["fee_balance"] = cases["na_fee_balance_ratio"].fillna(0.0)
     cases["day"] = cases["checkpoint"].map(ASSESSMENT_DAYS)
     cases = cases.rename(columns={"cur_units": "units"}).reset_index(drop=True)
@@ -101,7 +111,10 @@ def load_cases(run: str, table: pd.DataFrame, flags: pd.DataFrame) -> pd.DataFra
 
 
 # ------------------------------------------------------------------------------- counterfactual records
-def clone_dataset(ds, cases: pd.DataFrame, mark: float | None = None, attend: bool = False, pay: bool = False):
+AHEAD = {"next": {"seq2": ["seq2"], "exam": ["exam"]}, "rest": {"exam": ["seq2", "exam"]}}     # assessments that may still change
+
+
+def clone_dataset(ds, cases: pd.DataFrame, mark: float | None = None, attend: bool = False, pay: bool = False, horizon: str = "next"):
     """A dataset with one copy of each case's student (records up to the case's semester), changed as asked.
 
     mark None: no change to the marks. Returns (dataset, keys); the copies are named <student>~<case>."""
@@ -119,8 +132,8 @@ def clone_dataset(ds, cases: pd.DataFrame, mark: float | None = None, attend: bo
 
     en = copies(ds.enrolments)
     if mark is not None:
-        for column in PREVIOUS:
-            now = ((en["sem_in_programme"] == en["k"]) & (en["next"] == column)).to_numpy()
+        for judged, column in [(j, c) for j, columns in AHEAD[horizon].items() for c in columns]:
+            now = ((en["sem_in_programme"] == en["k"]) & (en["next"] == judged)).to_numpy()
             old = en.loc[now, column]
             new = (old + (mark - old.groupby(en.loc[now, "case"]).transform("mean"))).clip(0, 20)
             if attend:
@@ -180,7 +193,7 @@ class Scorer:
         return out / len(self.seeds)
 
 
-def risk_grid(ds, cases: pd.DataFrame, scorer: Scorer, marks: np.ndarray, with_fees: bool):
+def risk_grid(ds, cases: pd.DataFrame, scorer: Scorer, marks: np.ndarray, with_fees: bool, horizon: str = "next"):
     """STRIDE's risk for every case and scenario: [cases, marks, attend 0/1, pay 0/1], and the unchanged copy's risk."""
     fold = cases["fold"].to_numpy()
     factual = scorer.risk(*stride_inputs(*clone_dataset(ds, cases)), fold)
@@ -188,7 +201,7 @@ def risk_grid(ds, cases: pd.DataFrame, scorer: Scorer, marks: np.ndarray, with_f
     for i, mark in enumerate(marks):
         for attend in (0, 1):
             for pay in ((0, 1) if with_fees else (0,)):
-                grid[:, i, attend, pay] = scorer.risk(*stride_inputs(*clone_dataset(ds, cases, float(mark), bool(attend), bool(pay))), fold)
+                grid[:, i, attend, pay] = scorer.risk(*stride_inputs(*clone_dataset(ds, cases, float(mark), bool(attend), bool(pay), horizon)), fold)
             if not with_fees:
                 grid[:, i, attend, 1] = grid[:, i, attend, 0]
         log.info("%s: mark %.1f done", scorer.run, mark)
@@ -334,26 +347,29 @@ def main() -> None:
     flags = pd.read_csv(RESULTS_DIR / "flags_rows.csv", dtype={"student_id": str})
     marks = np.arange(0.0, 20.0 + cfg["mark_step"] / 2, cfg["mark_step"])
     out = {"cases": [], "groups": [], "gaps": []}
-    for run in cfg["runs"]:
-        cases = load_cases(run["name"], table, flags)
-        saved = GRID_DIR / f"{run['name']}.npz"
-        if saved.exists() and np.array_equal(np.load(saved)["keys"], cases[A.ID].to_numpy(dtype=str))                 and np.array_equal(np.load(saved)["marks"], marks):
-            grid, factual = np.load(saved)["grid"], np.load(saved)["factual"]
-        else:
-            grid, factual = risk_grid(ds, cases, Scorer(run["name"], run["layer"]), marks, with_fees=run["layer"] == "semi")
-            GRID_DIR.mkdir(parents=True, exist_ok=True)
-            np.savez_compressed(saved, grid=grid, factual=factual, marks=marks, keys=cases[A.ID].to_numpy(dtype=str))
-        log.info("%s: %d cases; unchanged copy against the cross-validated risk: largest difference %.5f", run["name"], len(cases),
-                 np.abs(factual - cases["p"]).max())
-        case = evaluate_cases(cases, grid, factual, marks, cfg)
-        values, gaps = group_tables(case, groups, fair, cfg)
-        for key, t in (("cases", case.drop(columns="case")), ("groups", values), ("gaps", gaps)):
-            t.insert(0, "run", run["name"])
-            t.insert(1, "layer", run["layer"])
-            out[key].append(t)
-        need = case["below_already"] == 0
-        log.info("%s: %d need recourse; exists %d, DiCE found %d, feasible %d", run["name"], int(need.sum()),
-                 int(case["recourse_exists"].sum()), int(case["dice_found"].sum()), int(case["feasible"].sum()))
+    for horizon in cfg["horizons"]:
+        for run in cfg["runs"]:
+            cases = load_cases(run["name"], table, flags, horizon)
+            saved = GRID_DIR / (f"{run['name']}.npz" if horizon == "next" else f"{run['name']}__{horizon}.npz")
+            if saved.exists() and np.array_equal(np.load(saved)["keys"], cases[A.ID].to_numpy(dtype=str)) and np.array_equal(np.load(saved)["marks"], marks):
+                grid, factual = np.load(saved)["grid"], np.load(saved)["factual"]
+            else:
+                grid, factual = risk_grid(ds, cases, Scorer(run["name"], run["layer"]), marks, run["layer"] == "semi", horizon)
+                GRID_DIR.mkdir(parents=True, exist_ok=True)
+                np.savez_compressed(saved, grid=grid, factual=factual, marks=marks, keys=cases[A.ID].to_numpy(dtype=str))
+            log.info("%s (%s): %d cases; unchanged copy against the cross-validated risk: largest difference %.5f", run["name"], horizon,
+                     len(cases), np.abs(factual - cases["p"]).max())
+            case = evaluate_cases(cases, grid, factual, marks, cfg)
+            values, gaps = group_tables(case, groups, fair, cfg)
+            for key, t in (("cases", case.drop(columns="case")), ("groups", values), ("gaps", gaps)):
+                t.insert(0, "run", run["name"])
+                t.insert(1, "layer", run["layer"])
+                t.insert(2, "horizon", horizon)
+                out[key].append(t)
+            need = case["below_already"] == 0
+            log.info("%s (%s): %d need recourse; exists %d, DiCE found %d, feasible %d, within observed %d", run["name"], horizon,
+                     int(need.sum()), int(case["recourse_exists"].sum()), int(case["dice_found"].sum()), int(case["feasible"].sum()),
+                     int(case["within_observed"].sum()))
     for key, tables in out.items():
         pd.concat(tables, ignore_index=True).round(4).to_csv(RESULTS_DIR / f"recourse_{key}.csv", index=False)
 

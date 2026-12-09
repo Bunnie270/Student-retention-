@@ -2172,3 +2172,43 @@ experiment (the holdout has been used).
   semesters the trajectories come from a simulator that may not contain the kind of order
   effects a transformer could exploit.
 - One architecture and one search budget (30 trials); no claim about sequence models in general.
+
+---
+
+## Refinement: recourse over the rest of the semester (2026-12-09)
+
+**Done**
+- `recourse.py`: a second horizon, `rest` (config `recourse.horizons`). A student flagged after
+  Seq1 is judged after the exam, with BOTH remaining assessments (Seq2 and the exam) moved to
+  the target mark; attendance and fee payment as before. The one-assessment horizon (`next`) is
+  unchanged and its numbers are identical to the earlier run. `horizon` is a new column in
+  `results/recourse_{cases,groups,gaps}.csv`.
+- Tested: both remaining assessments change, Seq1 and earlier semesters do not; the unchanged
+  copy reproduces STRIDE's risk (0.00005) for the new cases too.
+- Cases: 691 (real), 1,069 (semi).
+
+**Key numbers (of the students still flagged at the point of judgement)**
+
+| | real, one assessment | real, rest of semester | semi, one assessment | semi, rest of semester |
+|---|---|---|---|---|
+| a counterfactual exists | 98.4% | 99.7% | 81.6% | 86.8% |
+| feasible (at most +4 points) | 43.3% | 59.8% [55.9, 64.2] | 47.6% | 55.4% [52.3, 58.7] |
+| within observed gains | 12.3% | 15.4% [12.8, 18.2] | 21.8% | 25.6% [22.8, 28.2] |
+| mark needed / gain over Seq1 | 11.3 / +4.7 | 10.5 / +4.0 | 12.7 / +3.8 | 12.1 / +3.3 |
+
+- The bound for "within observed" is tighter over two assessments (+1.7 points in the real
+  layer against +2.0): students' marks move even less over the semester as a whole.
+- By gender, rest of semester: no difference (real: feasible -3.0 points [-10.6, +4.4], within
+  observed -2.3 [-7.7, +3.3]; semi: -2.8 and +0.9, intervals include zero).
+
+**Reading**
+- Acting on both remaining assessments lowers the mark that is needed (10.5 instead of 11.3)
+  and raises the 4-point feasibility from 43% to 60%. Inside the range of gains that flagged
+  students actually achieve, it moves recourse only from 12% to 15% in the real layer.
+- The earlier conclusion stands: the model says a sustained pass-level performance clears the
+  flag, and almost no flagged student in this data delivers one. For the DSS, an early flag is
+  worth more than a late one, but marks alone rarely reverse it within the semester.
+
+**Open issues**
+- As before: even spread over units, target mark for missed units, generated course marks.
+- A horizon into the next semester is still not covered.
