@@ -2107,3 +2107,68 @@ Closes the open issue of T13 ("the AUROC gap for men in semester 1 is unexplaine
 
 **Open issues**
 - The routing check uses simulated exit reasons; the real layer has no dated fees and no reason.
+
+---
+
+## Refinement: does the sequence encoder add anything when it is allowed to? (2026-12-09)
+
+The question behind the thesis framing. In the final STRIDE the transformer reaches the prediction
+only through the residual, which is penalised to near zero, so T11's "the encoder contributes
+nothing" could have meant "it was not allowed to". The final model is not changed by this
+experiment (the holdout has been used).
+
+**Done**
+- `src/stride/models/encoder_value.py`, `configs/encoder_value.yaml`, `tests/test_encoder_value.py`.
+- "Free encoder": the final model retrained with the residual penalty the search had chosen
+  (0.0025 instead of 0.25); nothing else differs (tested). Same folds and seeds; 100 fits on
+  four runs (both labels, both layers). Models in `artifacts/stride_encoder_value/`.
+- Paired difference to the final model with 95% bootstrap over students (500), overall, at the
+  semester-1 exam and per semester; explanation completeness as in T18.
+- Output: `results/encoder_value.csv`.
+
+**Key numbers (free encoder minus final model)**
+
+| run | scope | AUROC | AUPRC |
+|---|---|---|---|
+| real, this semester | all checkpoints | +0.0001 [-0.0000, +0.0002] | +0.002 [+0.000, +0.004] |
+| | semester 1, after the exam | +0.0005 [-0.0000, +0.0009] | +0.009 [+0.003, +0.015] |
+| | semester 2 | +0.0001 | +0.002 [-0.001, +0.004] |
+| real, two semesters | all checkpoints | 0.0000 [-0.0000, +0.0000] | 0.000 |
+| semi, this semester (demonstration) | all checkpoints | +0.0001 [+0.0000, +0.0002] | +0.001 [+0.000, +0.002] |
+| | semesters 3, 4, 5, 6 | +0.0001, +0.0001, 0.0000, +0.0002 | +0.001, 0.000, +0.001, +0.002 |
+| semi, two semesters | all checkpoints | +0.0007 [+0.0003, +0.0013] | +0.001 [+0.000, +0.003] |
+| | semester 6 | +0.0009 [-0.0000, +0.0031] | +0.007 [-0.000, +0.022] |
+
+- The model without any residual (T11) has the same AUROC as the final model to four decimals
+  in every scope.
+- Even when it is free, the model barely uses the residual: its mean share of the contribution
+  is 1% to 4% (0.1% in the final model), and almost no explanation becomes "incomplete" (0% in
+  three runs, 0.06% in the fourth).
+- No growth with the semester: the encoder is not worth more where more terms of history exist.
+
+**Reading**
+- It has nothing to add. Given the same information as additive features (entry profile,
+  cumulative record, current-term summaries, momentum, non-academic) plus attention-weighted
+  events, a causal transformer over the terms improves ranking by at most 0.0005 AUROC and
+  about 0.01 AUPRC at the headline checkpoint, and nothing elsewhere.
+- This also explains the first setting: there the residual was worth 0.004 AUROC and 0.055
+  AUPRC at the semester-1 exam, because the current-term summaries were missing from the
+  additive part and the encoder stood in for them. Once they are in the head, the encoder's
+  contribution is gone even with the weak penalty.
+- The strong penalty therefore costs nothing: it removes a 1-4% unexplained part for free.
+
+**What this means for the thesis**
+- State the result plainly: the sequence encoder did not earn its place. The contribution of
+  STRIDE is the additive discrete-time hazard model with (a) hand-built progression features
+  (cumulative, persistence, recovery, momentum, own-baseline), (b) event tokens with attention
+  weights, and (c) exact, complete explanations, at the accuracy of the best glass-box models.
+- "Time context" is carried by the progression features, not by the transformer. Whether those
+  features matter is a separate question, answered by the progression experiment below.
+- A negative result with a clean test is worth reporting: three settings (weak penalty without
+  current-term features, weak penalty with them, strong penalty with them) tell the whole story.
+
+**Limits**
+- Two real semesters: a sequence model has little sequence to work with there. In the simulated
+  semesters the trajectories come from a simulator that may not contain the kind of order
+  effects a transformer could exploit.
+- One architecture and one search budget (30 trials); no claim about sequence models in general.
