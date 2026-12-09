@@ -59,7 +59,8 @@ screenshots in `results/screenshots/`.
 **Flags against need (T14 revisited).** Judged against "leaves or fails the semester", 99% of
 the top-10% flags in the real layer are on students in need; what counted as false alarms are
 failing students who stay. But a tenth of the cohort cannot cover a fifth in need: 59% of
-failing stayers are never flagged at 10%, 13% at 20%.
+failing stayers are never flagged at 10%, 13% at 20%. The DSS therefore has a second tier, the
+watch list (the next 10% by the same score); the risk flag itself is unchanged.
 
 **Not done / open.** TabPFN; `make all` run
 end to end in one go; a test on another institution's data.
@@ -2407,3 +2408,37 @@ counts as a false alarm.
   units would give other counts.
 - The capacity of 10% was fixed in the task list; this entry does not change it anywhere.
 - Flags are thresholded per checkpoint over all enrolled students, as before.
+
+---
+
+## Watch list: a second tier in the DSS (2026-12-09)
+
+Decided by the user after "T14 revisited".
+
+**Done**
+- The risk flag is unchanged (top 10% at a checkpoint), so every earlier result holds.
+- New: a **watch list** = the students ranked next by the same score, up to 20% of the cohort
+  (`watch_capacity` in `configs/app.yaml`). Never both: a student has the risk flag, or is on the
+  watch list, or neither (tested; together they are exactly the top 20%).
+- `dss.py`: `watch` column in the cohort and history data; `route(..., watch=)` routes
+  watch-list students by the same rule as flagged ones (financial aid / adviser / both).
+  Sanctions are still not an argument, and every listed student gets a route (tested).
+- Cohort page: a "Watch list" count, a column, and filters "Flagged and watch list" and "Watch
+  list only". Student page: the flag reads "Watch list" for such a student.
+- Fairness page: a table "Who the flags reach, judged against need", for the flag list (10%) and
+  with the watch list (20%), per layer.
+- Thesis tables: `results/thesis/flags_against_need_{real,semi}.csv`.
+- Screenshots retaken. Full suite: 321 tests pass.
+
+**Key numbers (from "T14 revisited")**
+- Real layer: failing stayers reached in the semester 41% with the flag alone, 87% with the watch
+  list; leavers 89% and 99%. With the watch list 15% of listed students were fine, against 0.7%.
+- Semi layer (what the app shows): 38% and 75%; 43% of listed students were fine, against 23%.
+- In the app's data the watch list routes 2,769 rows to the adviser, 404 to financial aid and 28
+  to both.
+
+**Open issues**
+- The watch list doubles the adviser's list. Whether an institution can act on 20% is its call;
+  the 10% flag remains the first priority.
+- The upload page still shows its own "top 10% / top 20%" flags from project thresholds; it was
+  not changed.

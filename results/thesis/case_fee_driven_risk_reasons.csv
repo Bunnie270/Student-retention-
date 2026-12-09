@@ -1,6 +1,6 @@
 feature,what it is,academic risk,fee-related risk
-na_fee_balance_ratio,unpaid fees / fees due so far,0.0,2.49
-pm_failed_terms_total,failed terms so far,-2.43,0.12
-na_fee_late_semesters,semesters whose fee was not covered by its due day,-0.24,2.38
-rec_setbacks_past,past setback terms that have a following completed term,-2.31,-0.95
+na_fee_balance_ratio,unpaid fees / fees due so far,-0.03,3.1
+na_fee_days_overdue,days since the oldest unpaid fee fell due,-0.51,2.7
 flag_tuition_up_to_date,real 'Tuition fees up to date' flag,0.21,1.79
+pm_failed_terms_total,failed terms so far,-1.09,0.19
+cur_not_passing_share,share of units absent or with so-far mark < 10,1.09,0.62

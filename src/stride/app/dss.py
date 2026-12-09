@@ -22,6 +22,7 @@ import yaml
 
 from stride import CONFIGS_DIR, RESULTS_DIR, ROOT
 from stride.eval import accuracy as A
+from stride.eval.metrics import flag_top
 from stride.explain.disparity import SOURCES
 from stride.features.visibility import ASSESSMENT_DAYS
 
@@ -41,14 +42,16 @@ def load_config(path=CONFIGS_DIR / "app.yaml") -> dict:
         return yaml.safe_load(f)
 
 
-def route(risk_flag, anomaly, fee_share, cfg: dict) -> np.ndarray:
-    """Support service for each row; empty when the student has no flag. Inputs are arrays.
+def route(risk_flag, anomaly, fee_share, cfg: dict, watch=None) -> np.ndarray:
+    """Support service for each row; empty when the student has no flag and is not on the watch list.
 
-    fee_share: fee-related share of the predicted dropout risk. Sanctions are not an argument."""
+    fee_share: fee-related share of the predicted dropout risk. Sanctions are not an argument.
+    watch: on the watch list (the next students by the same score); routed like a risk flag."""
     risk_flag, anomaly, fee_share = (np.asarray(v) for v in (risk_flag, anomaly, fee_share))
+    listed = (risk_flag == 1) | (np.asarray(watch) == 1 if watch is not None else False)
     by_source = np.where(fee_share >= cfg["financial_aid_from"], FINANCIAL,
                          np.where(fee_share <= cfg["adviser_up_to"], ADVISER, BOTH))
-    return np.where(risk_flag == 1, by_source, np.where(anomaly == 1, ADVISER, NONE))
+    return np.where(listed, by_source, np.where(anomaly == 1, ADVISER, NONE))
 
 
 def load_rows(cfg: dict, results=RESULTS_DIR) -> pd.DataFrame:
@@ -66,8 +69,10 @@ def load_rows(cfg: dict, results=RESULTS_DIR) -> pd.DataFrame:
     # the reported risk is T10's seed-averaged `p`; the two causes split it in the proportion of the T18 breakdown
     rows["risk_fee"] = rows["p"] * rows["fee_share"]
     rows["risk_academic"] = rows["p"] - rows["risk_fee"]
-    rows["route"] = route(rows["risk_flag"], rows["anomaly"], rows["fee_share"], cfg["routing"])
     rows["time"] = (rows["sem_in_programme"] - 1) * len(A.CHECKPOINTS) + rows["checkpoint"].map(A.CHECKPOINTS.index)
+    wider = flag_top(rows["p"].to_numpy(), rows["time"].to_numpy(), cfg["watch_capacity"])
+    rows["watch"] = (wider & (rows["risk_flag"] == 0).to_numpy()).astype(int)           # the next students by the same score
+    rows["route"] = route(rows["risk_flag"], rows["anomaly"], rows["fee_share"], cfg["routing"], rows["watch"])
     return rows.drop(columns=["y", "run", "layer"]).sort_values(["student_id", "time"]).reset_index(drop=True)
 
 
@@ -76,14 +81,14 @@ def cohort(rows: pd.DataFrame, sem: int, checkpoint: str) -> pd.DataFrame:
     c = rows[(rows["sem_in_programme"] == sem) & (rows["checkpoint"] == checkpoint)].sort_values("p", ascending=False)
     c = c.assign(rank=np.arange(1, len(c) + 1))
     c["driver"] = np.where(c["fee_share"] >= 0.5, "Fees", "Grades")
-    return c[["rank", "student_id", "p", "risk_flag", "anomaly", "driver", "fee_share", "route"]].reset_index(drop=True)
+    return c[["rank", "student_id", "p", "risk_flag", "watch", "anomaly", "driver", "fee_share", "route"]].reset_index(drop=True)
 
 
 def history(rows: pd.DataFrame, student: str) -> pd.DataFrame:
     """A student's risk and flags at every checkpoint seen, in time order."""
     h = rows[rows["student_id"] == student].copy()
     h["point"] = "S" + h["sem_in_programme"].astype(str) + " " + h["checkpoint"]
-    return h[["point", "time", "sem_in_programme", "checkpoint", "p", "risk_academic", "risk_fee", "risk_flag", "anomaly", "route"]]
+    return h[["point", "time", "sem_in_programme", "checkpoint", "p", "risk_academic", "risk_fee", "risk_flag", "watch", "anomaly", "route"]]
 
 
 def load_parts(cfg: dict, results=RESULTS_DIR) -> pd.DataFrame:
@@ -186,6 +191,11 @@ def audit(results=RESULTS_DIR) -> dict[str, pd.DataFrame]:
     r = r[r["horizon"] == "next"] if "horizon" in r.columns else r
     r = r[(r["attribute"] == "gender") & r["run"].isin(["real_flags", "semi_flags"]) & r["measure"].isin(["recourse_exists", "feasible"])]
     out["Recourse"] = r[["layer", "measure", "group_value", "reference_value", "gap", "ci_lo", "ci_hi", "enough"]]
+    if (results / "flags_vs_need_detection.csv").exists():                    # T14 revisited
+        n = pd.read_csv(results / "flags_vs_need_detection.csv")
+        n = n[(n["scope"] == "all") & n["run"].isin(["real_flags", "semi_flags"]) & n["flag"].isin(["risk flag, top 10%", "risk flag, top 20%"])]
+        out["Who the flags reach, judged against need (flag list = top 10%; with the watch list = top 20%)"] = n[
+            ["layer", "flag", "outcome", "student_semesters", "flagged_at_seq1", "flagged_in_semester", "never_flagged"]]
     layers = {"real": "real (semesters 1-2)", "semi": "semi-synthetic (demonstration)"}
     return {name: table.assign(layer=table["layer"].map(layers)).reset_index(drop=True) for name, table in out.items()}
 

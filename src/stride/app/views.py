@@ -51,19 +51,22 @@ def cohort_page() -> None:
     a, b, c, d = st.columns(4)
     a.metric("Students enrolled", len(cohort))
     b.metric(f"Risk flag (top {cfg['capacity']:.0%})", int(cohort["risk_flag"].sum()))
-    c.metric("Anomaly flag", int(cohort["anomaly"].sum()))
-    d.metric("Routed to financial aid", int(cohort["route"].str.contains("Financial").sum()))
-    show = st.radio("Show", ["Flagged students", "Risk flag only", "Anomaly flag only", "Everyone"], horizontal=True)
-    keep = {"Flagged students": (cohort["risk_flag"] == 1) | (cohort["anomaly"] == 1), "Risk flag only": cohort["risk_flag"] == 1,
+    c.metric(f"Watch list (to {cfg['watch_capacity']:.0%})", int(cohort["watch"].sum()))
+    d.metric("Anomaly flag", int(cohort["anomaly"].sum()))
+    flagged = (cohort["risk_flag"] == 1) | (cohort["anomaly"] == 1)
+    show = st.radio("Show", ["Flagged students", "Flagged and watch list", "Watch list only", "Anomaly flag only", "Everyone"], horizontal=True)
+    keep = {"Flagged students": flagged, "Flagged and watch list": flagged | (cohort["watch"] == 1), "Watch list only": cohort["watch"] == 1,
             "Anomaly flag only": cohort["anomaly"] == 1, "Everyone": cohort["risk_flag"] >= 0}[show]
-    table = cohort[keep].assign(risk_flag=lambda t: t["risk_flag"] == 1, anomaly=lambda t: t["anomaly"] == 1)
+    table = cohort[keep].assign(risk_flag=lambda t: t["risk_flag"] == 1, watch=lambda t: t["watch"] == 1, anomaly=lambda t: t["anomaly"] == 1)
     st.dataframe(table, hide_index=True, width="stretch", column_config={
         "rank": "Rank", "student_id": "Student",
         "p": st.column_config.ProgressColumn("Dropout risk this semester", min_value=0.0, max_value=1.0, format="%.2f"),
-        "risk_flag": "Risk flag", "anomaly": "Anomaly flag", "driver": "Main driver",
+        "risk_flag": "Risk flag", "watch": "Watch list", "anomaly": "Anomaly flag", "driver": "Main driver",
         "fee_share": st.column_config.NumberColumn("Fee-related share of risk", format="%.2f"), "route": "Route to"})
-    st.caption("Risk flag: among the highest risks of the checkpoint. Anomaly flag: a sharp fall against the student's own "
-               "record while the risk flag is off; it clears when a later checkpoint shows recovery. " + SUPPORT_NOTE)
+    st.caption("Risk flag: among the highest risks of the checkpoint. Watch list: the next students by the same score; it "
+               "about doubles the share of students who fail a semester without leaving that are reached. Anomaly flag: a sharp "
+               "fall against the student's own record while the risk flag is off; it clears when a later checkpoint shows "
+               "recovery. " + SUPPORT_NOTE)
     st.download_button("Download this list (CSV)", table.to_csv(index=False), file_name=f"cohort_S{sem}_{checkpoint}.csv")
 
 
@@ -80,7 +83,7 @@ def student_page() -> None:
     now = cohort[cohort["student_id"] == student].iloc[0]
     a, b, c, d = st.columns(4)
     a.metric("Dropout risk this semester", f"{now['p']:.0%}")
-    b.metric("Risk flag", "Yes" if now["risk_flag"] else "No")
+    b.metric("Risk flag", "Yes" if now["risk_flag"] else ("Watch list" if now["watch"] else "No"))
     c.metric("Anomaly flag", "Yes" if now["anomaly"] else "No")
     d.metric("Route to", now["route"] or "No action")
     st.caption(SUPPORT_NOTE)

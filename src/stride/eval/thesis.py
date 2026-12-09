@@ -80,6 +80,19 @@ def fairness_table(layer: str, cfg: dict) -> pd.DataFrame:
     return wide.sort_values(["label", "fee_flags", "attribute", "where"], ascending=[True, False, True, True]).reset_index(drop=True)
 
 
+def need_table(layer: str) -> pd.DataFrame:
+    """T14 revisited: who the flags reach at 10% and at 20% capacity, judged against need."""
+    s = pd.read_csv(RESULTS_DIR / "flags_vs_need_summary.csv")
+    d = pd.read_csv(RESULTS_DIR / "flags_vs_need_detection.csv")
+    keep = lambda t: t[(t["layer"] == layer) & t["flag"].isin(["risk flag, top 10%", "risk flag, top 20%"])]
+    s, d = keep(s[s["checkpoint"] == "all"]), keep(d[d["scope"] == "all"])
+    wide = d.pivot(index=["run", "flag"], columns="outcome", values=["flagged_at_seq1", "flagged_in_semester", "never_flagged"])
+    wide.columns = [f"{measure}: {outcome}" for measure, outcome in wide.columns]
+    composition = s.set_index(["run", "flag"])[[c for c in s.columns if c.startswith("flagged_who_")] + ["flagged_in_need", "auroc_for_leaving",
+                                                                                                         "auroc_for_need"]]
+    return composition.join(wide).reset_index().assign(layer=layer).round(3)
+
+
 # ------------------------------------------------------------------------------- figures
 def canvas(n_cols: int = 1, width: float = 6.4, height: float = 4.6):
     import matplotlib
@@ -296,6 +309,8 @@ def main() -> None:
     for layer in ("real", "semi"):
         model_comparison(layer, cfg).to_csv(OUT / f"model_comparison_{layer}.csv", index=False)
         fairness_table(layer, cfg).to_csv(OUT / f"fairness_{layer}.csv", index=False)
+        if (RESULTS_DIR / "flags_vs_need_summary.csv").exists():
+            need_table(layer).to_csv(OUT / f"flags_against_need_{layer}.csv", index=False)
         accuracy_progression(layer, cfg), detection_delay(layer, cfg), cumulative_disadvantage(layer), explanation_progression(layer)
     app = {**D.load_config(), "run": cfg["cases"]["run"]}
     rows, parts, reasons = D.load_rows(app), D.load_parts(app), D.load_reasons(app)

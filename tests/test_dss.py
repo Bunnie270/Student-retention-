@@ -18,6 +18,8 @@ def test_routing_rule():
     r = CFG["routing"]
     out = D.route([1, 1, 1, 0, 0], [0, 0, 0, 1, 0], [0.9, 0.1, 0.5, 0.9, 0.9], r)
     assert out.tolist() == [D.FINANCIAL, D.ADVISER, D.BOTH, D.ADVISER, D.NONE]
+    watched = D.route([0, 0, 0], [0, 0, 0], [0.9, 0.1, 0.5], r, watch=[1, 1, 0])
+    assert watched.tolist() == [D.FINANCIAL, D.ADVISER, D.NONE]                        # the watch list is routed like a flag
     # every flagged student is routed to a service, whatever the shares
     shares = np.linspace(0, 1, 101)
     assert (D.route(np.ones(101), np.zeros(101), shares, r) != D.NONE).all()
@@ -25,7 +27,7 @@ def test_routing_rule():
 
 
 def test_discipline_is_not_an_input_of_routing():
-    assert list(inspect.signature(D.route).parameters) == ["risk_flag", "anomaly", "fee_share", "cfg"]
+    assert list(inspect.signature(D.route).parameters) == ["risk_flag", "anomaly", "fee_share", "cfg", "watch"]
     assert "sanction" not in inspect.getsource(D.route).split('"""')[2]          # the body, without the docstring
 
 
@@ -35,8 +37,13 @@ def test_rows_are_the_semi_layer_without_outcomes_or_audit():
     assert rows["sem_in_programme"].between(3, 6).all() and len(rows) == 32025
     assert not {"y", "event", "gender", "marital", "nationality", "international", "special_needs"} & set(rows.columns)
     assert np.allclose(rows["risk_academic"] + rows["risk_fee"], rows["p"]) and rows["fee_share"].between(0, 1).all()
-    flagged = (rows["risk_flag"] == 1) | (rows["anomaly"] == 1)
+    flagged = (rows["risk_flag"] == 1) | (rows["anomaly"] == 1) | (rows["watch"] == 1)
     assert (rows.loc[flagged, "route"] != D.NONE).all() and (rows.loc[~flagged, "route"] == D.NONE).all()
+    assert not ((rows["risk_flag"] == 1) & (rows["watch"] == 1)).any()                # two tiers, never both
+    share = rows.groupby(["sem_in_programme", "checkpoint"])[["risk_flag", "watch"]].mean().sum(axis=1)
+    assert share.between(CFG["watch_capacity"] - 0.002, CFG["watch_capacity"] + 0.002).all()   # together: the top 20%
+    for (_, _), g in rows.groupby(["sem_in_programme", "checkpoint"]):                # the watch list ranks just below the flags
+        assert g.loc[g["watch"] == 1, "p"].max() <= g.loc[g["risk_flag"] == 1, "p"].min()
     cohort = D.cohort(rows, 3, "seq1")
     assert cohort["p"].is_monotonic_decreasing and cohort["rank"].tolist() == list(range(1, len(cohort) + 1))
     assert cohort["risk_flag"].mean() == pytest.approx(CFG["capacity"], abs=0.002)

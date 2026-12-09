@@ -1,0 +1,5 @@
+run,flag,flagged_who_leaves,"flagged_who_stays, failed the semester","flagged_who_stays, passed",flagged_in_need,auroc_for_leaving,auroc_for_need,flagged_at_seq1: leaves,"flagged_at_seq1: stays, failed the semester","flagged_at_seq1: stays, passed",flagged_in_semester: leaves,"flagged_in_semester: stays, failed the semester","flagged_in_semester: stays, passed",never_flagged: leaves,"never_flagged: stays, failed the semester","never_flagged: stays, passed",layer
+real_flags,"risk flag, top 10%",0.612,0.381,0.007,0.993,0.98,0.974,0.792,0.328,0.002,0.894,0.406,0.002,0.106,0.594,0.998,real
+real_flags,"risk flag, top 20%",0.373,0.48,0.147,0.853,0.98,0.974,0.983,0.779,0.042,0.994,0.872,0.057,0.006,0.128,0.943,real
+real_noflags,"risk flag, top 10%",0.614,0.38,0.006,0.994,0.98,0.975,0.794,0.328,0.002,0.888,0.402,0.002,0.112,0.598,0.998,real
+real_noflags,"risk flag, top 20%",0.373,0.481,0.146,0.854,0.98,0.975,0.983,0.778,0.042,0.994,0.871,0.057,0.006,0.129,0.943,real
