@@ -27,11 +27,15 @@ def test_order_respects_what_each_step_reads():
                                                                                                "detection_delay", "disadvantage"]}
     for step, before in needs.items():
         assert all(at[b] < at[step] for b in before), step
-    assert P.STEPS[-1][0] == "thesis"
+    for step, before in {"need": ["flags"], "need_score": ["need"], "design_sensitivity": ["recourse", "flags"], "thesis": ["need"],
+                         "model_card": ["accuracy", "stride"], "unseen_uploads": ["stride"]}.items():
+        assert all(at[b] < at[step] for b in before), step
+    assert "holdout" not in " ".join(s[2] for s in P.STEPS + P.EXPERIMENTS)            # the final test is never rerun
 
 
 def test_selection_and_listing():
-    assert [s[0] for s in P.selected(P.STEPS, "recourse", None)] == ["recourse", "thesis"]
+    tail = [s[0] for s in P.selected(P.STEPS, "recourse", None)]
+    assert tail[0] == "recourse" and "thesis" in tail and tail[-1] == "unseen_uploads"
     assert [s[0] for s in P.selected(P.STEPS, None, "flags")] == ["flags"]
     with pytest.raises(SystemExit):
         P.selected(P.STEPS, "nothing", None)

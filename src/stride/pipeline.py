@@ -45,12 +45,20 @@ STEPS = [
     ("disparity", "T20", "stride.explain.disparity", [], "1 min"),
     ("flags", "T21", "stride.explain.flags", [], "1 min"),
     ("recourse", "T22", "stride.explain.recourse", [], "12 min"),
+    ("gender_gap", "T13 follow-up", "stride.fairness.gender_gap", [], "1 min"),
+    ("need", "T14 revisited", "stride.fairness.need", [], "1 min"),
+    ("need_score", "second score", "stride.models.need_score", ["all"], "1 h 15 min"),
+    ("design_sensitivity", "T21-T23", "stride.explain.sensitivity", [], "1 min"),
     ("thesis", "T24", "stride.eval.thesis", [], "1 min"),
+    ("model_card", "T24", "stride.eval.model_card", ["all"], "2 min"),
+    ("unseen_uploads", "T23", "stride.app.unseen", ["all"], "1 min"),
 ]
 # The experiments behind the two adopted settings; they train with the EARLIER settings on purpose.
 EXPERIMENTS = [
     ("residual_penalty", "T18 follow-up", "stride.explain.residual_penalty", ["all"], "1 h 30 min"),
     ("head_extensions", "head extensions", "stride.models.extensions", ["all"], "1 h"),
+    ("encoder_value", "refinement", "stride.models.encoder_value", ["all"], "2 h"),
+    ("progression", "refinement", "stride.models.progression", ["all"], "1 h 40 min"),
 ]
 
 

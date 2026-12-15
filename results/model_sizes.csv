@@ -1,0 +1,5 @@
+model,features,training_rows,fit_seconds,size
+stride,44,16563,31.5,6005 parameters in the additive head + 21505 in the event encoder
+logreg,46,16563,1.1,171 coefficients (after one-hot encoding)
+ebm,46,16563,116.3,56 shape functions (46 features + 10 pairs)
+catboost,46,16563,54.6,500 trees of depth 6

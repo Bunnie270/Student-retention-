@@ -1,0 +1,91 @@
+layer,label,scope,source,compared_with,metric,difference,ci_lo,ci_hi,cell,verdict
+real,dropout this semester,"semester 1, after the exam",cross-validation,Logistic regression,AUROC,0.0024,-0.0014,0.0062,"+0.002 [-0.001, +0.006]",no difference
+real,dropout this semester,"semester 1, after the exam",cross-validation,Logistic regression,AUPRC,0.04,-0.0139,0.0881,"+0.040 [-0.014, +0.088]",no difference
+real,dropout this semester,"semester 1, after the exam",cross-validation,Logistic regression,Calibration error,0.0022,-0.0058,0.0063,"+0.002 [-0.006, +0.006]",no difference
+real,dropout this semester,"semester 1, after the exam",cross-validation,Logistic regression,Caught in top 10%,0.0341,-0.0216,0.0728,"+0.034 [-0.022, +0.073]",no difference
+real,dropout this semester,"semester 1, after the exam",cross-validation,Logistic regression,Caught in top 20%,0.0114,-0.0071,0.0269,"+0.011 [-0.007, +0.027]",no difference
+real,dropout this semester,"semester 1, after the exam",cross-validation,EBM,AUROC,0.0061,-0.0018,0.0142,"+0.006 [-0.002, +0.014]",no difference
+real,dropout this semester,"semester 1, after the exam",cross-validation,EBM,AUPRC,0.0245,-0.046,0.0873,"+0.025 [-0.046, +0.087]",no difference
+real,dropout this semester,"semester 1, after the exam",cross-validation,EBM,Calibration error,-0.004,-0.0127,0.0035,"-0.004 [-0.013, +0.003]",no difference
+real,dropout this semester,"semester 1, after the exam",cross-validation,EBM,Caught in top 10%,0.0284,-0.0188,0.085,"+0.028 [-0.019, +0.085]",no difference
+real,dropout this semester,"semester 1, after the exam",cross-validation,EBM,Caught in top 20%,0.0284,0.0058,0.0541,"+0.028 [+0.006, +0.054]",STRIDE better
+real,dropout this semester,"semester 1, after the exam",cross-validation,CatBoost,AUROC,-0.0061,-0.0121,-0.0006,"-0.006 [-0.012, -0.001]",STRIDE worse
+real,dropout this semester,"semester 1, after the exam",cross-validation,CatBoost,AUPRC,-0.1165,-0.1818,-0.0581,"-0.116 [-0.182, -0.058]",STRIDE worse
+real,dropout this semester,"semester 1, after the exam",cross-validation,CatBoost,Calibration error,-0.004,-0.008,0.0009,"-0.004 [-0.008, +0.001]",no difference
+real,dropout this semester,"semester 1, after the exam",cross-validation,CatBoost,Caught in top 10%,-0.0057,-0.0546,0.033,"-0.006 [-0.055, +0.033]",no difference
+real,dropout this semester,"semester 1, after the exam",cross-validation,CatBoost,Caught in top 20%,0.0057,0.0,0.0246,"+0.006 [+0.000, +0.025]",no difference
+real,dropout this semester,all checkpoints,cross-validation,Logistic regression,AUROC,0.0023,0.0007,0.0038,"+0.002 [+0.001, +0.004]",STRIDE better
+real,dropout this semester,all checkpoints,cross-validation,Logistic regression,AUPRC,-0.0065,-0.0284,0.0158,"-0.007 [-0.028, +0.016]",no difference
+real,dropout this semester,all checkpoints,cross-validation,Logistic regression,Calibration error,-0.006,-0.0091,-0.0,"-0.006 [-0.009, -0.000]",STRIDE better
+real,dropout this semester,all checkpoints,cross-validation,Logistic regression,Caught in top 10%,0.0186,0.0012,0.0351,"+0.019 [+0.001, +0.035]",STRIDE better
+real,dropout this semester,all checkpoints,cross-validation,Logistic regression,Caught in top 20%,0.0077,0.002,0.0138,"+0.008 [+0.002, +0.014]",STRIDE better
+real,dropout this semester,all checkpoints,cross-validation,EBM,AUROC,0.0088,0.0059,0.012,"+0.009 [+0.006, +0.012]",STRIDE better
+real,dropout this semester,all checkpoints,cross-validation,EBM,AUPRC,0.051,0.0263,0.0779,"+0.051 [+0.026, +0.078]",STRIDE better
+real,dropout this semester,all checkpoints,cross-validation,EBM,Calibration error,-0.0192,-0.0236,-0.012,"-0.019 [-0.024, -0.012]",STRIDE better
+real,dropout this semester,all checkpoints,cross-validation,EBM,Caught in top 10%,0.0455,0.0243,0.0705,"+0.046 [+0.024, +0.071]",STRIDE better
+real,dropout this semester,all checkpoints,cross-validation,EBM,Caught in top 20%,0.0154,0.0078,0.0256,"+0.015 [+0.008, +0.026]",STRIDE better
+real,dropout this semester,all checkpoints,cross-validation,CatBoost,AUROC,-0.002,-0.0042,0.0008,"-0.002 [-0.004, +0.001]",no difference
+real,dropout this semester,all checkpoints,cross-validation,CatBoost,AUPRC,-0.05,-0.0726,-0.0255,"-0.050 [-0.073, -0.025]",STRIDE worse
+real,dropout this semester,all checkpoints,cross-validation,CatBoost,Calibration error,-0.0018,-0.0045,0.0004,"-0.002 [-0.005, +0.000]",no difference
+real,dropout this semester,all checkpoints,cross-validation,CatBoost,Caught in top 10%,-0.0103,-0.0303,0.0087,"-0.010 [-0.030, +0.009]",no difference
+real,dropout this semester,all checkpoints,cross-validation,CatBoost,Caught in top 20%,0.0045,0.0,0.0108,"+0.004 [+0.000, +0.011]",no difference
+real,dropout within two semesters,all checkpoints,cross-validation,Logistic regression,AUROC,0.0012,-0.0028,0.0057,"+0.001 [-0.003, +0.006]",no difference
+real,dropout within two semesters,all checkpoints,cross-validation,Logistic regression,AUPRC,0.001,-0.006,0.0095,"+0.001 [-0.006, +0.010]",no difference
+real,dropout within two semesters,all checkpoints,cross-validation,Logistic regression,Calibration error,-0.0052,-0.0129,0.0056,"-0.005 [-0.013, +0.006]",no difference
+real,dropout within two semesters,all checkpoints,cross-validation,Logistic regression,Caught in top 10%,-0.0028,-0.0084,0.0036,"-0.003 [-0.008, +0.004]",no difference
+real,dropout within two semesters,all checkpoints,cross-validation,Logistic regression,Caught in top 20%,0.0075,-0.0038,0.0172,"+0.007 [-0.004, +0.017]",no difference
+real,dropout within two semesters,all checkpoints,cross-validation,EBM,AUROC,0.0165,0.0103,0.0227,"+0.016 [+0.010, +0.023]",STRIDE better
+real,dropout within two semesters,all checkpoints,cross-validation,EBM,AUPRC,0.0288,0.018,0.041,"+0.029 [+0.018, +0.041]",STRIDE better
+real,dropout within two semesters,all checkpoints,cross-validation,EBM,Calibration error,-0.0311,-0.0374,-0.0174,"-0.031 [-0.037, -0.017]",STRIDE better
+real,dropout within two semesters,all checkpoints,cross-validation,EBM,Caught in top 10%,0.0038,-0.0037,0.0116,"+0.004 [-0.004, +0.012]",no difference
+real,dropout within two semesters,all checkpoints,cross-validation,EBM,Caught in top 20%,0.0219,0.0121,0.0367,"+0.022 [+0.012, +0.037]",STRIDE better
+real,dropout within two semesters,all checkpoints,cross-validation,CatBoost,AUROC,0.025,0.0178,0.0323,"+0.025 [+0.018, +0.032]",STRIDE better
+real,dropout within two semesters,all checkpoints,cross-validation,CatBoost,AUPRC,0.0545,0.0394,0.0706,"+0.054 [+0.039, +0.071]",STRIDE better
+real,dropout within two semesters,all checkpoints,cross-validation,CatBoost,Calibration error,-0.033,-0.0394,-0.0197,"-0.033 [-0.039, -0.020]",STRIDE better
+real,dropout within two semesters,all checkpoints,cross-validation,CatBoost,Caught in top 10%,0.0126,0.0032,0.0233,"+0.013 [+0.003, +0.023]",STRIDE better
+real,dropout within two semesters,all checkpoints,cross-validation,CatBoost,Caught in top 20%,0.0459,0.0302,0.0603,"+0.046 [+0.030, +0.060]",STRIDE better
+real,dropout this semester,"semester 1, after the exam",holdout,Logistic regression,AUROC,0.0014,-0.0059,0.0092,"+0.001 [-0.006, +0.009]",no difference
+real,dropout this semester,"semester 1, after the exam",holdout,Logistic regression,AUPRC,0.0562,-0.0458,0.1637,"+0.056 [-0.046, +0.164]",no difference
+real,dropout this semester,"semester 1, after the exam",holdout,Logistic regression,Calibration error,-0.0011,-0.0079,0.0071,"-0.001 [-0.008, +0.007]",no difference
+real,dropout this semester,"semester 1, after the exam",holdout,Logistic regression,Caught in top 10%,0.0,-0.0833,0.0811,"+0.000 [-0.083, +0.081]",no difference
+real,dropout this semester,"semester 1, after the exam",holdout,Logistic regression,Caught in top 20%,0.0,0.0,0.0,"+0.000 [+0.000, +0.000]",no difference
+real,dropout this semester,"semester 1, after the exam",holdout,EBM,AUROC,0.0044,-0.0064,0.0155,"+0.004 [-0.006, +0.016]",no difference
+real,dropout this semester,"semester 1, after the exam",holdout,EBM,AUPRC,0.1,0.0106,0.2098,"+0.100 [+0.011, +0.210]",STRIDE better
+real,dropout this semester,"semester 1, after the exam",holdout,EBM,Calibration error,-0.0123,-0.018,0.0066,"-0.012 [-0.018, +0.007]",no difference
+real,dropout this semester,"semester 1, after the exam",holdout,EBM,Caught in top 10%,0.0227,-0.0513,0.1212,"+0.023 [-0.051, +0.121]",no difference
+real,dropout this semester,"semester 1, after the exam",holdout,EBM,Caught in top 20%,-0.0227,-0.075,0.0,"-0.023 [-0.075, +0.000]",no difference
+real,dropout this semester,"semester 1, after the exam",holdout,CatBoost,AUROC,-0.0,-0.0122,0.0121,"-0.000 [-0.012, +0.012]",no difference
+real,dropout this semester,"semester 1, after the exam",holdout,CatBoost,AUPRC,-0.021,-0.1442,0.1084,"-0.021 [-0.144, +0.108]",no difference
+real,dropout this semester,"semester 1, after the exam",holdout,CatBoost,Calibration error,-0.0053,-0.0097,0.0079,"-0.005 [-0.010, +0.008]",no difference
+real,dropout this semester,"semester 1, after the exam",holdout,CatBoost,Caught in top 10%,-0.0454,-0.1464,0.091,"-0.045 [-0.146, +0.091]",no difference
+real,dropout this semester,"semester 1, after the exam",holdout,CatBoost,Caught in top 20%,0.0,0.0,0.0,"+0.000 [+0.000, +0.000]",no difference
+real,dropout this semester,all checkpoints,holdout,Logistic regression,AUROC,-0.0,-0.0025,0.0024,"-0.000 [-0.002, +0.002]",no difference
+real,dropout this semester,all checkpoints,holdout,Logistic regression,AUPRC,0.0005,-0.0233,0.0235,"+0.001 [-0.023, +0.024]",no difference
+real,dropout this semester,all checkpoints,holdout,Logistic regression,Calibration error,-0.0022,-0.0054,0.0033,"-0.002 [-0.005, +0.003]",no difference
+real,dropout this semester,all checkpoints,holdout,Logistic regression,Caught in top 10%,-0.0026,-0.0417,0.0301,"-0.003 [-0.042, +0.030]",no difference
+real,dropout this semester,all checkpoints,holdout,Logistic regression,Caught in top 20%,0.0051,0.0,0.0124,"+0.005 [+0.000, +0.012]",no difference
+real,dropout this semester,all checkpoints,holdout,EBM,AUROC,0.0037,-0.0009,0.008,"+0.004 [-0.001, +0.008]",no difference
+real,dropout this semester,all checkpoints,holdout,EBM,AUPRC,0.0376,0.003,0.0728,"+0.038 [+0.003, +0.073]",STRIDE better
+real,dropout this semester,all checkpoints,holdout,EBM,Calibration error,-0.0107,-0.0165,-0.0013,"-0.011 [-0.016, -0.001]",STRIDE better
+real,dropout this semester,all checkpoints,holdout,EBM,Caught in top 10%,0.0026,-0.0379,0.0541,"+0.003 [-0.038, +0.054]",no difference
+real,dropout this semester,all checkpoints,holdout,EBM,Caught in top 20%,-0.0051,-0.0221,0.0147,"-0.005 [-0.022, +0.015]",no difference
+real,dropout this semester,all checkpoints,holdout,CatBoost,AUROC,-0.001,-0.0044,0.0025,"-0.001 [-0.004, +0.002]",no difference
+real,dropout this semester,all checkpoints,holdout,CatBoost,AUPRC,-0.0118,-0.0457,0.025,"-0.012 [-0.046, +0.025]",no difference
+real,dropout this semester,all checkpoints,holdout,CatBoost,Calibration error,-0.0029,-0.0074,0.0051,"-0.003 [-0.007, +0.005]",no difference
+real,dropout this semester,all checkpoints,holdout,CatBoost,Caught in top 10%,-0.0128,-0.0624,0.0282,"-0.013 [-0.062, +0.028]",no difference
+real,dropout this semester,all checkpoints,holdout,CatBoost,Caught in top 20%,0.0026,-0.0051,0.0092,"+0.003 [-0.005, +0.009]",no difference
+real,dropout within two semesters,all checkpoints,holdout,Logistic regression,AUROC,0.0082,-0.0007,0.0179,"+0.008 [-0.001, +0.018]",no difference
+real,dropout within two semesters,all checkpoints,holdout,Logistic regression,AUPRC,0.0075,-0.0094,0.0241,"+0.007 [-0.009, +0.024]",no difference
+real,dropout within two semesters,all checkpoints,holdout,Logistic regression,Calibration error,-0.0009,-0.0162,0.0136,"-0.001 [-0.016, +0.014]",no difference
+real,dropout within two semesters,all checkpoints,holdout,Logistic regression,Caught in top 10%,-0.0079,-0.0208,0.0083,"-0.008 [-0.021, +0.008]",no difference
+real,dropout within two semesters,all checkpoints,holdout,Logistic regression,Caught in top 20%,0.0213,-0.0015,0.0428,"+0.021 [-0.002, +0.043]",no difference
+real,dropout within two semesters,all checkpoints,holdout,EBM,AUROC,0.0146,0.0006,0.0296,"+0.015 [+0.001, +0.030]",STRIDE better
+real,dropout within two semesters,all checkpoints,holdout,EBM,AUPRC,0.0123,-0.0145,0.0361,"+0.012 [-0.015, +0.036]",no difference
+real,dropout within two semesters,all checkpoints,holdout,EBM,Calibration error,-0.0186,-0.034,-0.0018,"-0.019 [-0.034, -0.002]",STRIDE better
+real,dropout within two semesters,all checkpoints,holdout,EBM,Caught in top 10%,-0.0118,-0.0321,0.0049,"-0.012 [-0.032, +0.005]",no difference
+real,dropout within two semesters,all checkpoints,holdout,EBM,Caught in top 20%,0.037,0.0089,0.0631,"+0.037 [+0.009, +0.063]",STRIDE better
+real,dropout within two semesters,all checkpoints,holdout,CatBoost,AUROC,0.016,0.0042,0.0287,"+0.016 [+0.004, +0.029]",STRIDE better
+real,dropout within two semesters,all checkpoints,holdout,CatBoost,AUPRC,0.0176,-0.009,0.0447,"+0.018 [-0.009, +0.045]",no difference
+real,dropout within two semesters,all checkpoints,holdout,CatBoost,Calibration error,-0.0058,-0.0208,0.0075,"-0.006 [-0.021, +0.008]",no difference
+real,dropout within two semesters,all checkpoints,holdout,CatBoost,Caught in top 10%,-0.0063,-0.0281,0.0131,"-0.006 [-0.028, +0.013]",no difference
+real,dropout within two semesters,all checkpoints,holdout,CatBoost,Caught in top 20%,0.0307,0.0042,0.0571,"+0.031 [+0.004, +0.057]",STRIDE better

@@ -1,0 +1,13 @@
+layer,source,compared_with,STRIDE better,no difference,STRIDE worse,comparisons
+real,cross-validation,CatBoost,5,7,3,15
+real,cross-validation,EBM,10,5,0,15
+real,cross-validation,Logistic regression,4,11,0,15
+real,holdout,CatBoost,2,13,0,15
+real,holdout,EBM,6,9,0,15
+real,holdout,Logistic regression,0,15,0,15
+semi,cross-validation,CatBoost,4,6,0,10
+semi,cross-validation,EBM,10,0,0,10
+semi,cross-validation,Logistic regression,6,4,0,10
+semi,holdout,CatBoost,1,9,0,10
+semi,holdout,EBM,7,3,0,10
+semi,holdout,Logistic regression,2,8,0,10

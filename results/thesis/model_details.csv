@@ -1,0 +1,18 @@
+Property,STRIDE,Logistic regression,EBM,CatBoost
+Kind of model,additive discrete-time hazard model (neural shape functions) with an event encoder,linear model on the log-odds,"explainable boosting machine (additive, boosted shape functions)",gradient-boosted decision trees
+What it predicts,hazard of each exit cause at a checkpoint (competing risks); here: dropout this semester,"dropout this semester, as a discrete-time hazard (yes / no at a checkpoint)","dropout this semester, as a discrete-time hazard (yes / no at a checkpoint)","dropout this semester, as a discrete-time hazard (yes / no at a checkpoint)"
+Inputs,44 checkpoint features + the dated events of the current semester as tokens,46 checkpoint features,46 checkpoint features,46 checkpoint features
+Sees the audit attributes,no,no,no,no
+Missing values,own learned contribution per feature,median imputation + missing indicator,handled natively,handled natively
+Main settings,"width 32, 2 encoder layers, shape-function width 32, learning rate 0.0012, 10 epochs, residual penalty 0.25","L2 penalty C = 1.0, standardised inputs, one-hot categories","10 pairwise terms, up to 2000 rounds, 4 outer bags","500 trees, depth 6, learning rate 0.05"
+How the settings were chosen,"Optuna search (20 trials, one validation fold), then two documented changes (residual penalty, current-term features)",fixed in advance,fixed in advance,fixed in advance
+Size,6005 parameters in the additive head + 21505 in the event encoder,171 coefficients (after one-hot encoding),56 shape functions (46 features + 10 pairs),500 trees of depth 6
+Training,"5 seeds x 5 folds, averaged",1 seed x 5 folds,1 seed x 5 folds,1 seed x 5 folds
+"Time for one fit (16,563 rows, CPU)",32 s,1 s,116 s,55 s
+Explanation of a prediction,exact: the logit is the sum of named parts and per-feature / per-event contributions (T18),exact: coefficient x value per feature,exact: one shape-function value per feature or pair,none built in; needs a post-hoc method such as SHAP
+Explanation complete,"yes, 100% of predictions (largest unexplained share 6%)",yes,yes,not applicable
+Non-linear effects of a feature,yes,no,yes,yes
+Interactions between features,no (additive by design),no,10 pairs,"yes, unrestricted"
+Separate risk per exit cause,"yes (academic, fee-related, graduation in semesters 3-6)",no,no,no
+"AUROC, real layer, all checkpoints (cross-validated)",0.980,0.978,0.971,0.982
+"Calibration error, same scope",0.003,0.009,0.022,0.004

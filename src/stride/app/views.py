@@ -153,9 +153,25 @@ def models_page() -> None:
     st.caption("With the real fee flags. Cells are the value and its 95% bootstrap interval over students. Cross-validation: every "
                "student is predicted by models that did not train on them. Holdout: 885 students set aside from the start and "
                "tested once, after everything was fixed.")
+    thesis = RESULTS_DIR / "thesis"
+    if (thesis / "model_details.csv").exists():
+        st.subheader("The models")
+        details = pd.read_csv(thesis / "model_details.csv")
+        st.dataframe(details, hide_index=True, width="stretch", height=38 + 35 * len(details))
+    st.subheader("Accuracy of each model")
     for name, table in D.model_comparison().items():
         st.markdown(f"**{name}**")
         st.dataframe(table, hide_index=True, width="stretch")
+    if (thesis / "model_scoreboard.csv").exists():
+        st.subheader("STRIDE against each model")
+        st.caption("Each comparison is one metric in one scope (headline checkpoint or all checkpoints, either label), as STRIDE minus "
+                   "the other model with a 95% paired bootstrap interval. \"No difference\" means the interval includes zero.")
+        board = pd.read_csv(thesis / "model_scoreboard.csv")
+        st.dataframe(board, hide_index=True, width="stretch", height=38 + 35 * len(board))
+        diffs = pd.concat([pd.read_csv(thesis / f"model_differences_{layer}.csv") for layer in ("real", "semi")], ignore_index=True)
+        clear = diffs[diffs["verdict"] != "no difference"][["layer", "label", "scope", "source", "compared_with", "metric", "cell", "verdict"]]
+        st.markdown("**Where there is a difference**")
+        st.dataframe(clear, hide_index=True, width="stretch", height=38 + 35 * len(clear))
     for layer, title in (("real", "Real layer (semesters 1-2)"), ("semi", "Semi-synthetic layer: method demonstration")):
         figures = [RESULTS_DIR / "figures" / f"{kind}_{layer}.png" for kind in ("accuracy_progression", "reliability")]
         if all(f.exists() for f in figures):
