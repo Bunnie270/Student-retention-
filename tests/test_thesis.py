@@ -61,3 +61,15 @@ def test_exported_files():
         table = pd.read_csv(T.OUT / f"case_{case}.csv")
         assert table["key_checkpoint"].sum() == 1 and (T.FIGURES / f"case_{case}.png").exists()
         assert not {"y", "gender", "marital"} & set(table.columns)
+
+
+def test_final_outcome_tables():
+    if not (RESULTS_DIR / "final_outcome_accuracy.csv").exists():
+        pytest.skip("run `python -m stride.models.final_outcome all` first")
+    accuracy, gender = T.final_outcome_tables()
+    assert set(accuracy["layer"]) == {"real"} and set(accuracy["fee_flags"]) == {0, 1}           # hard rules 3 and 4
+    assert accuracy.iloc[0]["scope"] == "semester 1, after the exam" and accuracy.iloc[0]["model"] == "stride"
+    raw = pd.read_csv(RESULTS_DIR / "final_outcome_accuracy.csv")
+    one = raw[(raw["fee_flags"] == 1) & (raw["scope"] == accuracy.iloc[0]["scope"]) & (raw["model"] == "stride") & (raw["metric"] == "auroc")].iloc[0]
+    assert accuracy.iloc[0]["auroc"] == T.interval(one["value"], one["ci_lo"], one["ci_hi"])
+    assert {"female", "male", "male_minus_female"} <= set(gender.columns)

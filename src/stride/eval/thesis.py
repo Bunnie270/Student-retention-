@@ -93,6 +93,20 @@ def need_table(layer: str) -> pd.DataFrame:
     return composition.join(wide).reset_index().assign(layer=layer).round(3)
 
 
+def final_outcome_tables() -> tuple[pd.DataFrame, pd.DataFrame]:
+    """The rule-free result (real layer): accuracy per model, and the gender audit at the semester-1 exam."""
+    a = pd.read_csv(RESULTS_DIR / "final_outcome_accuracy.csv")
+    a = a[a["metric"].isin(["auroc", "auprc", "brier", "ece"])]
+    a = a.assign(cell=[interval(v, lo, hi) for v, lo, hi in zip(a["value"], a["ci_lo"], a["ci_hi"])])
+    keys = ["fee_flags", "scope", "n", "events", "model"]
+    accuracy = a.pivot(index=keys, columns="metric", values="cell").reset_index()
+    order = a.drop_duplicates(keys)[keys].reset_index(drop=True)                   # headline scope and STRIDE first, as computed
+    accuracy = order.merge(accuracy, on=keys).assign(layer="real", label="final outcome: dropout against graduate")
+    g = pd.read_csv(RESULTS_DIR / "final_outcome_gender.csv")
+    gender = g.assign(gap=[interval(v, lo, hi) for v, lo, hi in zip(g["gap"], g["ci_lo"], g["ci_hi"])]).drop(columns=["ci_lo", "ci_hi"])
+    return accuracy, gender.round(3).rename(columns={"gap": "male_minus_female"})
+
+
 # ------------------------------------------------------------------------------- figures
 def canvas(n_cols: int = 1, width: float = 6.4, height: float = 4.6):
     import matplotlib
@@ -306,6 +320,10 @@ def main() -> None:
     cfg = load_config()
     OUT.mkdir(parents=True, exist_ok=True)
     ablation_table().to_csv(OUT / "ablation.csv", index=False)
+    if (RESULTS_DIR / "final_outcome_accuracy.csv").exists():
+        accuracy, gender = final_outcome_tables()
+        accuracy.to_csv(OUT / "final_outcome_real.csv", index=False)
+        gender.to_csv(OUT / "final_outcome_gender_real.csv", index=False)
     for layer in ("real", "semi"):
         model_comparison(layer, cfg).to_csv(OUT / f"model_comparison_{layer}.csv", index=False)
         fairness_table(layer, cfg).to_csv(OUT / f"fairness_{layer}.csv", index=False)

@@ -629,7 +629,7 @@ predicted risk 10.9% against 10.7% observed.
 
 ## 15. What to change in the abstract and the methodology
 
-**Abstract**
+**Abstract** (rewritten in `ABSTRACT.md`)
 - Describe the model as in section 1 (additive hazard model with complete explanations), not as a
   transformer.
 - Accuracy: semester-1 exam AUROC 0.963 [0.949, 0.974] cross-validated, 0.965 [0.950, 0.978] on
@@ -665,5 +665,5 @@ predicted risk 10.9% against 10.7% observed.
    rule-free check (8.7).
 
 **Tables and figures ready to cite:** `results/thesis/` (model comparison, model details, model
-differences, scoreboard, ablation, fairness, flags against need, three worked cases),
+differences, scoreboard, ablation, fairness, flags against need, final outcome, three worked cases),
 `results/figures/`, `results/screenshots/`.

@@ -1,0 +1,33 @@
+fee_flags,scope,n,events,model,auprc,auroc,brier,ece,layer,label
+1,"semester 1, after the exam",2904,1137,stride,"0.927 [0.917, 0.937]","0.930 [0.919, 0.940]","0.088 [0.081, 0.095]","0.013 [0.009, 0.027]",real,final outcome: dropout against graduate
+1,"semester 1, after the exam",2904,1137,logreg,"0.927 [0.915, 0.938]","0.932 [0.922, 0.942]","0.088 [0.080, 0.095]","0.020 [0.016, 0.033]",real,final outcome: dropout against graduate
+1,"semester 1, after the exam",2904,1137,ebm,"0.915 [0.903, 0.926]","0.920 [0.909, 0.931]","0.102 [0.094, 0.112]","0.053 [0.042, 0.065]",real,final outcome: dropout against graduate
+1,"semester 1, after the exam",2904,1137,catboost,"0.909 [0.897, 0.921]","0.917 [0.906, 0.928]","0.103 [0.095, 0.111]","0.039 [0.029, 0.052]",real,final outcome: dropout against graduate
+1,"semester 1, after Seq1",2904,1137,stride,"0.918 [0.906, 0.928]","0.923 [0.912, 0.933]","0.094 [0.087, 0.102]","0.024 [0.016, 0.035]",real,final outcome: dropout against graduate
+1,"semester 1, after Seq1",2904,1137,logreg,"0.914 [0.901, 0.925]","0.924 [0.913, 0.934]","0.097 [0.089, 0.104]","0.025 [0.019, 0.039]",real,final outcome: dropout against graduate
+1,"semester 1, after Seq1",2904,1137,ebm,"0.905 [0.891, 0.916]","0.912 [0.899, 0.923]","0.109 [0.101, 0.118]","0.058 [0.048, 0.071]",real,final outcome: dropout against graduate
+1,"semester 1, after Seq1",2904,1137,catboost,"0.900 [0.887, 0.911]","0.910 [0.899, 0.921]","0.109 [0.101, 0.118]","0.045 [0.036, 0.057]",real,final outcome: dropout against graduate
+1,"semester 1, after Seq2",2904,1137,stride,"0.922 [0.910, 0.933]","0.926 [0.915, 0.936]","0.092 [0.085, 0.100]","0.016 [0.011, 0.028]",real,final outcome: dropout against graduate
+1,"semester 1, after Seq2",2904,1137,logreg,"0.919 [0.906, 0.931]","0.926 [0.915, 0.936]","0.094 [0.087, 0.102]","0.022 [0.016, 0.034]",real,final outcome: dropout against graduate
+1,"semester 1, after Seq2",2904,1137,ebm,"0.909 [0.896, 0.922]","0.915 [0.903, 0.927]","0.106 [0.097, 0.115]","0.055 [0.044, 0.069]",real,final outcome: dropout against graduate
+1,"semester 1, after Seq2",2904,1137,catboost,"0.903 [0.890, 0.916]","0.912 [0.900, 0.923]","0.107 [0.099, 0.116]","0.041 [0.033, 0.055]",real,final outcome: dropout against graduate
+1,all checkpoints,16896,6294,stride,"0.926 [0.916, 0.936]","0.933 [0.924, 0.943]","0.083 [0.077, 0.090]","0.016 [0.010, 0.024]",real,final outcome: dropout against graduate
+1,all checkpoints,16896,6294,logreg,"0.924 [0.913, 0.935]","0.934 [0.925, 0.943]","0.085 [0.079, 0.093]","0.021 [0.014, 0.032]",real,final outcome: dropout against graduate
+1,all checkpoints,16896,6294,ebm,"0.911 [0.900, 0.923]","0.922 [0.911, 0.933]","0.100 [0.092, 0.108]","0.054 [0.046, 0.065]",real,final outcome: dropout against graduate
+1,all checkpoints,16896,6294,catboost,"0.909 [0.897, 0.920]","0.921 [0.910, 0.931]","0.098 [0.091, 0.105]","0.038 [0.030, 0.049]",real,final outcome: dropout against graduate
+0,"semester 1, after the exam",2904,1137,stride,"0.909 [0.897, 0.920]","0.917 [0.906, 0.927]","0.102 [0.095, 0.110]","0.011 [0.009, 0.026]",real,final outcome: dropout against graduate
+0,"semester 1, after the exam",2904,1137,logreg,"0.903 [0.887, 0.917]","0.915 [0.904, 0.927]","0.104 [0.096, 0.112]","0.019 [0.015, 0.034]",real,final outcome: dropout against graduate
+0,"semester 1, after the exam",2904,1137,ebm,"0.892 [0.878, 0.904]","0.902 [0.890, 0.914]","0.118 [0.109, 0.127]","0.061 [0.047, 0.071]",real,final outcome: dropout against graduate
+0,"semester 1, after the exam",2904,1137,catboost,"0.878 [0.864, 0.892]","0.894 [0.883, 0.907]","0.121 [0.112, 0.130]","0.052 [0.040, 0.065]",real,final outcome: dropout against graduate
+0,"semester 1, after Seq1",2904,1137,stride,"0.896 [0.883, 0.908]","0.907 [0.895, 0.918]","0.110 [0.103, 0.118]","0.015 [0.012, 0.030]",real,final outcome: dropout against graduate
+0,"semester 1, after Seq1",2904,1137,logreg,"0.884 [0.867, 0.901]","0.903 [0.892, 0.915]","0.115 [0.107, 0.123]","0.033 [0.022, 0.045]",real,final outcome: dropout against graduate
+0,"semester 1, after Seq1",2904,1137,ebm,"0.879 [0.864, 0.893]","0.891 [0.878, 0.904]","0.125 [0.116, 0.134]","0.060 [0.049, 0.074]",real,final outcome: dropout against graduate
+0,"semester 1, after Seq1",2904,1137,catboost,"0.865 [0.848, 0.881]","0.884 [0.872, 0.897]","0.129 [0.120, 0.138]","0.061 [0.048, 0.073]",real,final outcome: dropout against graduate
+0,"semester 1, after Seq2",2904,1137,stride,"0.901 [0.888, 0.912]","0.910 [0.899, 0.922]","0.108 [0.100, 0.116]","0.012 [0.010, 0.027]",real,final outcome: dropout against graduate
+0,"semester 1, after Seq2",2904,1137,logreg,"0.891 [0.875, 0.906]","0.907 [0.895, 0.918]","0.111 [0.103, 0.120]","0.028 [0.019, 0.041]",real,final outcome: dropout against graduate
+0,"semester 1, after Seq2",2904,1137,ebm,"0.883 [0.869, 0.897]","0.894 [0.881, 0.906]","0.123 [0.115, 0.133]","0.058 [0.049, 0.072]",real,final outcome: dropout against graduate
+0,"semester 1, after Seq2",2904,1137,catboost,"0.870 [0.854, 0.886]","0.888 [0.874, 0.901]","0.127 [0.118, 0.136]","0.059 [0.046, 0.073]",real,final outcome: dropout against graduate
+0,all checkpoints,16896,6294,stride,"0.909 [0.896, 0.920]","0.921 [0.910, 0.932]","0.097 [0.090, 0.104]","0.008 [0.007, 0.020]",real,final outcome: dropout against graduate
+0,all checkpoints,16896,6294,logreg,"0.901 [0.887, 0.914]","0.919 [0.908, 0.930]","0.100 [0.093, 0.107]","0.022 [0.016, 0.033]",real,final outcome: dropout against graduate
+0,all checkpoints,16896,6294,ebm,"0.890 [0.875, 0.903]","0.907 [0.894, 0.918]","0.113 [0.105, 0.121]","0.057 [0.048, 0.067]",real,final outcome: dropout against graduate
+0,all checkpoints,16896,6294,catboost,"0.882 [0.867, 0.895]","0.901 [0.890, 0.913]","0.115 [0.106, 0.124]","0.051 [0.042, 0.062]",real,final outcome: dropout against graduate

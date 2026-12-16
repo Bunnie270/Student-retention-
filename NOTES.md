@@ -2728,5 +2728,6 @@ Semester 1, after the exam: 2,904 development students, 1,137 dropouts.
 **Open**
 - No holdout test for the final-outcome models. Leaving out students still enrolled selects on
   the outcome (the usual practice on this dataset).
-- The thesis tables in `results/thesis/` do not yet include the final-outcome result.
-- The abstract's watch-list figure is 91% (86% was the earlier rule).
+- Thesis tables added: `results/thesis/final_outcome_real.csv` and `final_outcome_gender_real.csv`
+  (`thesis.py`, `final_outcome_tables`).
+- The abstract is rewritten in `ABSTRACT.md`, with the source file of every figure.
