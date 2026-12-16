@@ -1,0 +1,11 @@
+target,score,students,events,auroc,ci_lo,ci_hi
+leaves after semester 1 (timing label),share of units not passing (one feature),3398,176,0.9418,0.9278,0.9543
+leaves after semester 1 (timing label),"mean mark so far, reversed (one feature)",3382,172,0.9426,0.9287,0.9545
+leaves after semester 1 (timing label),STRIDE trained on leaving this semester,3539,176,0.9629,0.9481,0.9739
+leaves after semester 1 (timing label),STRIDE trained on leaving within two semesters,3539,176,0.9288,0.9138,0.9424
+leaves after semester 1 (timing label),STRIDE trained on the final outcome,2904,176,0.9219,0.9088,0.9337
+final outcome: dropout against graduate,share of units not passing (one feature),2785,1077,0.8986,0.8849,0.9103
+final outcome: dropout against graduate,"mean mark so far, reversed (one feature)",2772,1065,0.8944,0.8795,0.9065
+final outcome: dropout against graduate,STRIDE trained on leaving this semester,2904,1137,0.8723,0.857,0.8879
+final outcome: dropout against graduate,STRIDE trained on leaving within two semesters,2904,1137,0.9281,0.9172,0.9381
+final outcome: dropout against graduate,STRIDE trained on the final outcome,2904,1137,0.9298,0.919,0.9393

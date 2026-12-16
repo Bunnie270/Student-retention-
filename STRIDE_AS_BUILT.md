@@ -1,6 +1,7 @@
 # STRIDE as built: specifics for the abstract and methodology
 
-State of the project on 2026-12-16. Every number here comes from a file in `results/` and an entry
+State of the project on 2026-12-16 (updated the same day after the review: exit rule, final-outcome
+result, recourse restated). Every number here comes from a file in `results/` and an entry
 in `NOTES.md`; the source is named at each section. Where this file and an early `NOTES.md` entry
 disagree, this file follows the later entry.
 
@@ -59,6 +60,17 @@ Source: `NOTES.md` "T2 and T3 on both layers", "Semi-synthetic layer generator".
 | simulated | 5 | 3,169 | 113 | 3.6% | 166 |
 | simulated | 6 | 3,056 | 53 (+2,209 graduate) | 1.7% | 53 |
 
+**How exit timing is set in semesters 1-2** (`simulate_semi.py`, `assign_exits`). The source data
+give only the final status, not the semester of leaving. For students whose final status is
+dropout:
+- exit after semester 1 = no evaluations and no passes in semester 2 (220 students);
+- exit after semester 2 = assessed in semester 2 but nothing passed (430);
+- otherwise the exit is placed in semesters 3-6 by the simulator (771).
+
+The semester-1 label therefore depends on semester-2 data only, which no semester-1 checkpoint
+sees: it is not built from its own inputs. It is still an inferred timing, not an observed one. A
+result that needs no rule is in section 8.7.
+
 - Checkpoint index: 65,916 rows = one per student, semester and checkpoint while enrolled
   (18 checkpoints: 6 semesters x Seq1, Seq2, Exam).
 - **Headline checkpoint:** semester 1, after the exam.
@@ -82,7 +94,7 @@ raw CSVs
   -> final test on the 20% holdout, once
 ```
 
-One command regenerates everything except the holdout test: `make all` (26 steps,
+One command regenerates everything except the holdout test: `make all` (27 steps,
 `python -m stride.pipeline`).
 
 ### Split
@@ -342,6 +354,62 @@ One model per semester, with and without the earlier semesters' academic record
 the size is modest; time context is carried by the hand-built progression features, not by a
 sequence model.
 
+### 8.7 A result without any timing rule: the real final outcome
+
+Source: `results/final_outcome_*.csv`, `stride.models.final_outcome`. Label: final status dropout
+against graduate; the 794 students still enrolled at the end are left out. Same STRIDE settings,
+features, folds and seeds; same comparison models. Cross-validated only (the holdout was already
+used). 2,904 development students, 1,137 dropouts (39%).
+
+| semester 1, after the exam | AUROC with fee flags | AUROC without fee flags | AUPRC with / without |
+|---|---|---|---|
+| STRIDE | 0.930 [0.919, 0.940] | 0.917 [0.906, 0.927] | 0.927 / 0.909 |
+| logistic regression | 0.932 [0.922, 0.942] | 0.915 [0.904, 0.927] | 0.927 / 0.903 |
+| EBM | 0.920 [0.909, 0.931] | 0.902 [0.890, 0.914] | 0.915 / 0.892 |
+| CatBoost | 0.917 [0.906, 0.928] | 0.894 [0.883, 0.907] | 0.909 / 0.878 |
+
+- STRIDE against the others (with fee flags, AUROC): logistic regression -0.002 [-0.007, +0.003];
+  EBM +0.010 [+0.003, +0.016]; CatBoost +0.013 [+0.006, +0.019]. Same order as on the timing
+  label's two-semester results: level with logistic regression, ahead of the two boosted models.
+- By checkpoint in semester 1 (STRIDE, with flags): 0.923 after Seq1, 0.926 after Seq2, 0.930
+  after the exam. All checkpoints of semesters 1-2: 0.933 [0.924, 0.943].
+- Calibration error at the semester-1 exam: 0.013 (STRIDE), 0.020 (logistic regression), 0.053
+  (EBM), 0.039 (CatBoost).
+- **The undated fee flags matter here** (+0.013 AUROC for STRIDE), unlike on the this-semester
+  label. They may have been recorded after the student left, so the figure without them (0.917)
+  is the conservative one.
+
+**How much one visible feature explains (semester-1 exam, AUROC)**
+
+| ranked by | leaves after semester 1 (timing label) | final outcome |
+|---|---|---|
+| share of units not passing, alone | 0.942 [0.928, 0.954] | 0.899 [0.885, 0.910] |
+| mean mark so far, alone | 0.943 [0.929, 0.955] | 0.894 [0.880, 0.907] |
+| STRIDE trained on that label | 0.963 [0.948, 0.974] | 0.930 [0.919, 0.939] |
+| STRIDE trained on leaving this semester | (same) | 0.872 [0.857, 0.888] |
+| STRIDE trained on leaving within two semesters | 0.929 | 0.928 [0.917, 0.938] |
+
+One mark-based feature carries most of the ranking on either label; the full model adds about
+0.02 to 0.03 AUROC. The score for leaving this semester is a poor ranker of the final outcome
+(0.872, below a single feature): it is a short-horizon score, as intended.
+
+**Gender on the final outcome (STRIDE, semester-1 exam, with fee flags; 1,922 women, 982 men)**
+
+| measure | women | men | men minus women |
+|---|---|---|---|
+| dropout rate | 30.4% | 56.2% | +25.8 points |
+| AUROC | 0.917 | 0.940 | +0.023 [+0.003, +0.044] |
+| AUROC with women's mix of marks | 0.917 | 0.917 | 0.000 [-0.019, +0.017] |
+| dropouts missed at a predicted risk of 0.5 | 25.6% | 17.8% | -7.9 points [-12.4, -3.1] |
+| graduates flagged at 0.5 | 4.3% | 5.8% | +1.6 [-0.7, +3.9] |
+
+- On this label the ranking gap points the other way (men slightly better ranked) and again
+  disappears once the mix of marks is equalised.
+- **Women who drop out are missed more often** (by 8 points; 11 points without fee flags). The
+  same direction was already present on the two-semester label (FNR gap -0.111 at top 10%). It
+  holds for all four models. More female dropouts have passing marks at the semester-1 exam (39% against
+  29% of male dropouts); it is a finding to report, not only the semester-1 ranking gap for men.
+
 ---
 
 ## 9. Fairness audit
@@ -356,7 +424,7 @@ Intersections only where cells have at least 30 events.
 | Ranking by gender, semester 1 exam | AUROC 0.935 men vs 0.977 women: -0.042 [-0.076, -0.012] |
 | Same, semester 2 exam | -0.010 [-0.017, -0.003] |
 | Cause of the semester-1 gap | Failing men stay far more often: of students below 8/20, 42.7% of women leave and 23.7% of men. Adjusted for the mix of marks the gap is -0.005 [-0.011, +0.011]; same for all four models. At equal marks both get the same risk (0.33 vs 0.31) |
-| Missed dropouts by gender, top 10% | FNR gap +0.015 [-0.041, +0.076]: none |
+| Missed dropouts by gender, top 10% | FNR gap +0.015 [-0.041, +0.076]: none on the this-semester label. On the longer horizons women who drop out are missed more often: -0.111 [-0.164, -0.057] on the two-semester label, -0.079 [-0.124, -0.031] on the final outcome (section 8.7) |
 | Flag rate by gender, top 10% | men +0.086 [+0.068, +0.105] |
 | Detection delay (T14) | 10% of dropouts never flagged at 10% capacity; mean warning 3.59 checkpoints; gender gap standardised by exit semester +0.00 [-0.30, +0.34] |
 | Cumulative disadvantage (T15) | risk gap at equal current marks -0.005 (semester 1), +0.008 (semester 2): no widening made by the model |
@@ -492,16 +560,25 @@ the semester".
 |---|---|---|---|---|
 | a counterfactual exists | 98.4% | 99.7% | 81.6% | 86.8% |
 | needs at most +4 marks | 43.3% | 59.8% | 47.6% | 55.4% |
-| within the gains flagged students actually make | 12.3% [10.6, 14.4] | 15.4% [12.8, 18.2] | 21.8% | 25.6% |
 | mark needed / gain | 11.3 / +4.7 | 10.5 / +4.0 | 12.7 / +3.8 | 12.1 / +3.3 |
+| within the gains seen in the data (generator-dependent, see below) | 12.3% | 15.4% | 21.8% [19.6, 24.1] | 25.6% [22.8, 28.2] |
 
-- 5 of 1,382 flagged cases actually reached a mean of 10.
-- "Feasible" is a curve, not a number: +2 / +3 / +4 / +5 / +6 marks gives 13% / 26% / 43% / 59% /
-  71% in the real layer.
-- By gender, rest of semester: no difference.
+- What is a property of the model: the mark that clears the flag (a mean of about 10 to 11 in the
+  real layer), that a counterfactual exists for almost every flagged student, and the curve of
+  the needed gain: +2 / +3 / +4 / +5 / +6 marks covers 13% / 26% / 43% / 59% / 71% of flagged
+  students in the real layer.
+- What is **not** real-data evidence: how often students make such gains. In the real layer the
+  Seq1, Seq2 and Exam marks are generated around each unit's final mark (`expand_real.py`:
+  Seq = final mark + normal noise with sd 1.8), so the Seq1-to-Seq2 gains of flagged students
+  come from that noise, not from students. The 12.3% and 15.4% must not be quoted as an observed
+  feasibility rate. The simulated-layer rates (21.8%, 25.6%) are a method demonstration, as
+  everything there.
+- By gender, rest of semester: no difference in the needed mark or in whether a counterfactual
+  exists.
 
-**Supported claim:** the model says a pass-level performance clears the flag, and about one
-flagged student in eight delivers a gain of that size within the semester.
+**Supported claim:** according to the model only a pass-level performance (a mean of about 10 to
+11 out of 20) clears a flag, which for the average flagged student means a gain of 4 to 5 marks.
+How often real students achieve that within a semester cannot be read from this data.
 
 ---
 
@@ -539,9 +616,14 @@ predicted risk 10.9% against 10.7% observed.
    about sequence models in general.
 9. The second score has no holdout test and no explanation breakdown yet; watch-list routing uses
    the leaving risk's fee share.
-10. Recourse rests on generated course marks and on an even shift across units.
+10. Within-semester mark trajectories in semesters 1-2 are generated, so recourse feasibility
+    there (how often students make the needed gain) is not evidence; only the needed mark is a
+    result. Recourse also assumes an even shift across units.
 11. Comparison models use default settings (no tuning).
 12. Retraining was verified on the same machine for the six main runs only.
+13. Exit timing in semesters 1-2 is inferred from semester-2 activity (section 2), not observed.
+    The final-outcome result (8.7) needs no such rule but has no holdout test, and it leaves out
+    students still enrolled at the end of the data.
 
 ---
 
@@ -552,6 +634,11 @@ predicted risk 10.9% against 10.7% observed.
   transformer.
 - Accuracy: semester-1 exam AUROC 0.963 [0.949, 0.974] cross-validated, 0.965 [0.950, 0.978] on
   held-out students; level with logistic regression and CatBoost, ahead of EBM.
+- Add the rule-free figure: predicting the real final outcome (dropout against graduate) after
+  the semester-1 exam, AUROC 0.930 cross-validated (0.917 without the undated fee flags), level
+  with logistic regression and ahead of EBM and CatBoost.
+- Fairness wording: "missed dropouts did not differ by gender" is true for the this-semester
+  flag only. On the final outcome, women who drop out are missed more often (26% against 18%).
 - Explanations: complete for every prediction; named events move the prediction 3.6 times more
   than random ones.
 - Fairness: one ranking gap for men in semester 1 (-0.042), traced to failing men staying on, not
@@ -559,7 +646,8 @@ predicted risk 10.9% against 10.7% observed.
 - Decision support: the 10% risk flag is 99% on students in need but reaches 41% of failing
   students who stay; a second score and watch list raise this to 91% with 8% of listed students
   fine.
-- Recourse: about one in eight flagged students within observed gains.
+- Recourse: only a pass-level performance clears a flag (a gain of 4 to 5 marks on average). Do
+  not give a feasibility rate for real students.
 - Say that semesters 3-6 are simulated and serve as a method demonstration.
 
 **Methodology: sections to add or rewrite**
@@ -568,10 +656,13 @@ predicted risk 10.9% against 10.7% observed.
 2. Head inputs: current-term summary features in the `recent` part.
 3. Second label and second score (`y_need`), and the definition of need.
 4. The three signals and the routing rule (section 11), with the watch-list level 0.5.
-5. Recourse on the model itself with two horizons and the "within observed gains" criterion.
+5. Recourse on the model itself with two horizons; the "within observed gains" criterion only
+   for the simulated layer.
 6. Evaluation: paired cluster bootstrap over students, holdout once, retraining check.
 7. Added analyses: flags against need, gender-gap decomposition by mark band, progression value
    with per-semester models, threshold sensitivity.
+8. The exit-timing rule of semesters 1-2 (section 2) and the final-outcome label as the
+   rule-free check (8.7).
 
 **Tables and figures ready to cite:** `results/thesis/` (model comparison, model details, model
 differences, scoreboard, ablation, fairness, flags against need, three worked cases),

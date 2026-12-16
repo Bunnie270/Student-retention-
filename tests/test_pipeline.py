@@ -28,7 +28,8 @@ def test_order_respects_what_each_step_reads():
     for step, before in needs.items():
         assert all(at[b] < at[step] for b in before), step
     for step, before in {"need": ["flags"], "need_score": ["need"], "design_sensitivity": ["recourse", "flags"], "thesis": ["need"],
-                         "model_card": ["accuracy", "stride"], "unseen_uploads": ["stride"]}.items():
+                         "model_card": ["accuracy", "stride"], "unseen_uploads": ["stride"],
+                         "final_outcome": ["stride", "baselines", "accuracy"]}.items():
         assert all(at[b] < at[step] for b in before), step
     assert "holdout" not in " ".join(s[2] for s in P.STEPS + P.EXPERIMENTS)            # the final test is never rerun
 

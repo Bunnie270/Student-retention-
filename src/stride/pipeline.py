@@ -48,6 +48,7 @@ STEPS = [
     ("gender_gap", "T13 follow-up", "stride.fairness.gender_gap", [], "1 min"),
     ("need", "T14 revisited", "stride.fairness.need", [], "1 min"),
     ("need_score", "second score", "stride.models.need_score", ["all"], "1 h 15 min"),
+    ("final_outcome", "rule-free label", "stride.models.final_outcome", ["all"], "45 min"),
     ("design_sensitivity", "T21-T23", "stride.explain.sensitivity", [], "1 min"),
     ("thesis", "T24", "stride.eval.thesis", [], "1 min"),
     ("model_card", "T24", "stride.eval.model_card", ["all"], "2 min"),

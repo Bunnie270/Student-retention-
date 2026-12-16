@@ -1,0 +1,10 @@
+# A rule-free result: predicting the real final outcome (dropout against graduate; students still enrolled
+# at the end of the data are left out). Same STRIDE model, features, folds, seeds and settings as the final
+# model; the comparison models as in configs/baselines.yaml. Real layer only. Cross-validated only: the
+# holdout has been used. Accuracy intervals use the bootstrap of configs/evaluation.yaml.
+runs:                         # base runs of configs/stride.yaml (hard rule 4: with and without the fee flags)
+  - real_flags
+  - real_noflags
+threshold: 0.5                # gender audit: a student is "flagged" at this predicted probability ...
+capacity: 0.20                # ... or when in this top share of the evaluated students at the checkpoint
+bootstrap: {n: 500, seed: 7}  # single-feature rankers and the gender audit (one row per student)

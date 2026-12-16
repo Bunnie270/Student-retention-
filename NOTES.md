@@ -70,6 +70,13 @@ runs were also retrained from scratch (150 fits): the four real-layer runs are b
 two simulated-layer runs agree to 6 decimals in the averaged predictions (entry "Retraining
 check").
 
+**After the review of 2026-12-16** (entry "Review: exit rule, final outcome, recourse restated").
+The semester-1 label is placed by a rule on semester-2 activity, not on semester-1 marks. A
+rule-free label (final status dropout against graduate) gives STRIDE AUROC 0.930 at the
+semester-1 exam (0.917 without fee flags), level with logistic regression, ahead of EBM and
+CatBoost. On that label women who drop out are missed more often than men. The real-layer
+recourse "within observed gains" rates are withdrawn as evidence (generated marks).
+
 **Not done / open.** TabPFN (judged not necessary); retraining of the remaining training steps
 (sensitivity runs, ablations, discipline bias, second score); a test on another institution's
 data.
@@ -2603,7 +2610,7 @@ failing stayers (risk level).
 - The app's Model comparison page shows the details table, the scoreboard and the differences.
 
 **Pipeline**
-- `stride.pipeline` now has 26 steps: added `gender_gap`, `need`, `need_score`,
+- `stride.pipeline` now has 26 steps (27 since the `final_outcome` step of 2026-12-16): added `gender_gap`, `need`, `need_score`,
   `design_sensitivity`, `model_card`, `unseen_uploads`; the encoder and progression experiments
   joined the optional group. The one-time holdout test is deliberately not a step.
 
@@ -2656,3 +2663,70 @@ failing stayers (risk level).
   discipline bias, second score; about 13 hours) were not.
 - Same machine and same library versions. Bit-identical retraining on another machine is not
   claimed.
+
+## Review: exit rule, final outcome, recourse restated (2026-12-16)
+
+An outside review of `STRIDE_AS_BUILT.md` raised three points. All three were followed up.
+
+**1. Is the semester-1 label built from its own inputs? No.**
+- `data/stride_real/simulate_semi.py`, `assign_exits`: for students whose final status is
+  dropout, exit after semester 1 = no evaluations and no passes in SEMESTER 2 (220); exit after
+  semester 2 = assessed in semester 2 but nothing passed (430); otherwise placed in semesters
+  3-6 by the simulator (771). No semester-1 checkpoint sees semester-2 data.
+- It remains an inferred timing. The rule is now written out in `STRIDE_AS_BUILT.md` section 2.
+
+**2. A rule-free result: the real final outcome**
+- `src/stride/models/final_outcome.py`, `configs/final_outcome.yaml`,
+  `tests/test_final_outcome.py`; pipeline step `final_outcome` (27 steps now).
+- Label `y_final_dropout`: final status dropout (1) against graduate (0); the 794 students still
+  enrolled are left out. Label only (tested: never a feature). Real layer, with and without fee
+  flags. Same STRIDE settings, folds and seeds (2 runs x 25 fits in `artifacts/final_outcome/`),
+  same three comparison models. Cross-validated only: the holdout was not touched.
+- Outputs: `results/final_outcome_cv_predictions.csv`, `_accuracy.csv`, `_differences.csv`,
+  `_rankers.csv`, `_gender.csv`.
+
+Semester 1, after the exam: 2,904 development students, 1,137 dropouts.
+
+| model | AUROC, flags | AUROC, no flags | AUPRC, flags | ECE, flags |
+|---|---|---|---|---|
+| STRIDE | 0.930 [0.919, 0.940] | 0.917 [0.906, 0.927] | 0.927 | 0.013 |
+| logistic regression | 0.932 [0.922, 0.942] | 0.915 [0.904, 0.927] | 0.927 | 0.020 |
+| EBM | 0.920 [0.909, 0.931] | 0.902 [0.890, 0.914] | 0.915 | 0.053 |
+| CatBoost | 0.917 [0.906, 0.928] | 0.894 [0.883, 0.907] | 0.909 | 0.039 |
+
+- STRIDE minus model (AUROC, flags): logreg -0.002 [-0.007, +0.003], EBM +0.010
+  [+0.003, +0.016], CatBoost +0.013 [+0.006, +0.019]. The same at Seq1, Seq2 and pooled.
+- STRIDE by checkpoint: 0.923 (Seq1), 0.926 (Seq2), 0.930 (exam); all checkpoints 0.933.
+- Fee flags are worth +0.013 AUROC on this label (nothing on the this-semester label). They are
+  undated, so 0.917 is the conservative figure.
+- One visible feature alone (share of units not passing): AUROC 0.942 for the timing label
+  (STRIDE 0.963) and 0.899 for the final outcome (STRIDE 0.930).
+- The this-semester score ranks the final outcome at only 0.872; the two-semester score at 0.928.
+- Gender (STRIDE, flags): AUROC 0.917 women, 0.940 men (+0.023 [+0.003, +0.044]); with women's
+  mix of marks 0.000 [-0.019, +0.017]. Dropouts missed at a risk of 0.5: women 25.6%, men 17.8%
+  (-7.9 points [-12.4, -3.1]; -11.4 without flags; negative for all four models, interval
+  touching zero for EBM only). Graduates flagged: 4.3% against 5.8% (+1.6 [-0.7, +3.9]).
+
+**Reading**
+- The rule-free AUROC is lower (0.93 against 0.96), as expected for a longer horizon, and the
+  model ranking is the same as on the two-semester label.
+- The gender picture depends on the horizon. For leaving this semester men are ranked less well
+  and nobody is missed more. For the final outcome women who drop out are missed more often,
+  because more of them have passing marks in semester 1 (39% of female dropouts against 29% of
+  male dropouts have a mean of 10 or more at the semester-1 exam; checked). The thesis must not say "missed
+  dropouts do not differ by gender" without naming the label.
+
+**3. Recourse restated**
+- Real-layer Seq1 / Seq2 / Exam marks are generated around the unit's final mark
+  (`expand_real.py`: Seq = final + normal noise, sd 1.8). The gains flagged students "actually
+  make" within a semester therefore come from the generator. The real-layer `within_observed`
+  rates (12.3%, 15.4%) are withdrawn as evidence about students; the files are unchanged.
+- What stands: the needed mark (about 10 to 11), that a counterfactual exists (98.4%, 99.7%),
+  and the curve of needed gains as a property of the model. Simulated-layer rates stay a method
+  demonstration.
+
+**Open**
+- No holdout test for the final-outcome models. Leaving out students still enrolled selects on
+  the outcome (the usual practice on this dataset).
+- The thesis tables in `results/thesis/` do not yet include the final-outcome result.
+- The abstract's watch-list figure is 91% (86% was the earlier rule).
