@@ -141,6 +141,8 @@ def fairness_page() -> None:
                "interval includes zero is not established. Rows marked 0 under enough are too small to interpret.")
     for name, table in D.audit().items():
         st.subheader(name)
+        if name in D.AUDIT_NOTES:
+            st.caption(D.AUDIT_NOTES[name])
         st.dataframe(table.round(3), hide_index=True, width="stretch", height=38 + 35 * len(table))    # every row visible
     st.caption("Sources: `results/fairness_gaps_*.csv` (T13), `detection_delay_gaps_*.csv` (T14), `explanation_disparity.csv` (T20), "
                "`flags_gaps.csv` (T21), `recourse_gaps.csv` (T22). Other attributes and models are in those files.")

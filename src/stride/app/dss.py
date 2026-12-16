@@ -160,6 +160,17 @@ def recent_events(events: dict, student: str, sem: int, checkpoint: str) -> pd.D
 
 
 # ------------------------------------------------------------------------------- fairness tab
+NEED_TABLE = "Who the lists reach at the first assessment (Seq1), judged against need"
+NEED_TABLE_SEMESTER = "Who the lists reach over the whole semester, judged against need"
+AUDIT_NOTES = {
+    NEED_TABLE: "In need = leaves, or fails the semester and stays. This is the early warning: the lists as they stand after the first "
+                "assessment of a semester. The watch list is students without the risk flag whose need score is at least "
+                "the level in `configs/app.yaml`. Source: `results/need_score_watch.csv`.",
+    NEED_TABLE_SEMESTER: "A student counts as reached if listed at any checkpoint of the semester, including after the exam, when the "
+                         "semester's pass or fail result can already be computed from the visible marks. Read the table above as the "
+                         "early-warning result and this one as the upper bound."}
+
+
 def audit(results=RESULTS_DIR) -> dict[str, pd.DataFrame]:
     """The latest audit tables for the fairness tab, STRIDE, gender (male minus female) unless stated.
 
@@ -196,8 +207,14 @@ def audit(results=RESULTS_DIR) -> dict[str, pd.DataFrame]:
         n = pd.read_csv(results / "need_score_watch.csv")
         n = n[n["run"].isin(["real_flags", "semi_flags"]) & n["watch_list"].isin(["risk flag only", level])]
         n = n.assign(watch_list=n["watch_list"].replace({level: f"risk flag + watch list ({level})"}))
-        out["Who the lists reach, judged against need (leaves, or fails the semester and stays)"] = n[
-            ["layer", "scope", "watch_list", "in_need_share", "listed_share", "leavers_reached", "failing_stayers_reached", "listed_who_were_fine"]]
+        n = n.assign(watch_list=n["watch_list"].replace({f"risk flag + watch list ({level})": "risk flag + watch list"}))
+        names = ["in need", "listed", "failing stayers reached", "leavers reached", "listed who pass"]
+        head = ["layer", "scope", "watch_list"]
+        first = ["in_need_share", "listed_share_at_seq1", "failing_stayers_reached_at_seq1", "leavers_reached_at_seq1", "listed_who_were_fine_at_seq1"]
+        whole = ["in_need_share", "listed_share", "failing_stayers_reached", "leavers_reached", "listed_who_were_fine"]
+        if set(first) <= set(n.columns):                                       # the early-warning figures come first
+            out[NEED_TABLE] = n[head + first].rename(columns=dict(zip(first, names)))
+        out[NEED_TABLE_SEMESTER] = n[head + whole].rename(columns=dict(zip(whole, names)))
     layers = {"real": "real (semesters 1-2)", "semi": "semi-synthetic (demonstration)"}
     return {name: table.assign(layer=table["layer"].map(layers)).reset_index(drop=True) for name, table in out.items()}
 

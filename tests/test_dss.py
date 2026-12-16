@@ -98,3 +98,15 @@ def test_model_comparison_tables():
         assert table["Model"].tolist() == list(D.MODEL_NAMES.values()), name
         assert ("Real layer" in name) != ("Semi-synthetic" in name)                    # hard rule 3: never mixed
         assert table["AUROC"].str.contains(r"\[").all()
+
+
+@needs_results
+def test_need_table_leads_with_the_first_assessment():
+    """The early-warning figures (lists as they stand after Seq1) come before the whole-semester ones, with a note."""
+    tables = D.audit()
+    names = list(tables)
+    assert names.index(D.NEED_TABLE) < names.index(D.NEED_TABLE_SEMESTER)
+    first, whole = tables[D.NEED_TABLE], tables[D.NEED_TABLE_SEMESTER]
+    assert list(first.columns) == list(whole.columns) and len(first.columns) <= 8          # fits the page without scrolling
+    assert (first["failing stayers reached"] <= whole["failing stayers reached"] + 1e-9).all()
+    assert "after the exam" in D.AUDIT_NOTES[D.NEED_TABLE_SEMESTER]

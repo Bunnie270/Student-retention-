@@ -2793,4 +2793,6 @@ holdout was not touched.
 **Open**
 - The university's abstract word limit is not known.
 - `make all` was not rerun in full: only `need_score evaluate` changed results.
-- The app's fairness page still shows the watch list "in the semester" figures.
+- Done later the same day: the app's fairness page shows two tables, "Who the lists reach at the
+  first assessment (Seq1)" first and "over the whole semester" second, each with a note
+  (`dss.audit`, `AUDIT_NOTES`); screenshot `05_fairness_audit.png` retaken.
