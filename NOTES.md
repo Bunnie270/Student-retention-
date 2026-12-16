@@ -65,10 +65,14 @@ second score trained on that outcome (entry "A second score"). With it 91% of fa
 are reached in the real layer and 8% of listed students were fine. The risk flag is unchanged.
 
 **Reproducibility.** `make all` (26 steps) was run in one go on 2026-12-15/16 on the saved STRIDE
-models: every numeric result file came out identical to the committed one.
+models: every numeric result file came out identical to the committed one. The six main STRIDE
+runs were also retrained from scratch (150 fits): the four real-layer runs are bit-identical; the
+two simulated-layer runs agree to 6 decimals in the averaged predictions (entry "Retraining
+check").
 
-**Not done / open.** TabPFN (judged not necessary); `make all` run
-end to end in one go; a test on another institution's data.
+**Not done / open.** TabPFN (judged not necessary); retraining of the remaining training steps
+(sensitivity runs, ablations, discipline bias, second score); a test on another institution's
+data.
 
 ---
 
@@ -2621,3 +2625,34 @@ failing stayers (risk level).
 - A test on another institution's data is not possible (no such data); it stays a limitation.
 - A full retrain from an empty `artifacts/` folder (about 20 hours with the newer steps) was
   not done; the seeds are fixed, but bit-identical retraining on another machine is not claimed.
+
+## Retraining check (2026-12-16)
+
+**Question.** Do the saved STRIDE models come back when they are trained again from nothing?
+
+**What was done**
+- `python -m stride.models.retrain_check all` retrains the six runs of `configs/stride.yaml`
+  (5 seeds x 5 folds each, 150 fits, about 1 h 45 min) into `artifacts/retrain_check/`, then
+  compares every fit with the saved one in `artifacts/stride/` (read only): largest difference
+  in the weights and in the out-of-fold predictions.
+- Results: `results/retrain_check_fits.csv` (one row per fit) and
+  `results/retrain_check_runs.csv` (one row per run).
+
+**Result**
+- Real layer (`real_flags`, `real_noflags`, `real_flags_h`, `real_noflags_h`): all 100 fits have
+  bit-identical weights and identical prediction files. The headline results are exactly
+  reproducible by retraining on this machine.
+- Simulated layer (`semi_flags`, `semi_flags_h`): 16 of 50 fits are bit-identical. The others
+  differ by at most 0.005 in a weight and 0.00008 in a single fit's prediction; the predictions
+  averaged over seeds differ by at most 0.000002. AUROC is unchanged to 16 digits in both runs;
+  AUPRC is unchanged in `semi_flags` and changes in the 8th decimal in `semi_flags_h`.
+- Reading: the seeds fix the result. The small differences in the simulated layer are not
+  explained by a test; the likely cause is the order of floating-point sums when training runs
+  on several CPU threads (the simulated layer has longer sequences and bigger batches), which
+  was not checked by a single-thread run.
+
+**Open**
+- Only the six main runs were retrained. The other training steps (sensitivity runs, ablations,
+  discipline bias, second score; about 13 hours) were not.
+- Same machine and same library versions. Bit-identical retraining on another machine is not
+  claimed.
