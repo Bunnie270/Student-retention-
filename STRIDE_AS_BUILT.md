@@ -519,6 +519,30 @@ holdout was already used).
 | simulated, risk flag only | 10.0% | 38% | 92% | 23% |
 | simulated, with watch list | 15.7% | 90% | 98% | 21% |
 
+**Read by checkpoint (second review).** At the exam checkpoint the need label is computable from
+visible marks: the single feature "share of units not passing" ranks failing against passing
+stayers at AUROC 0.995 (real) and 1.000 (simulated), the same as the need score (0.995). The
+score's value is before the exam:
+
+| failing against passing stayers (AUROC) | need score | leaving risk | one feature |
+|---|---|---|---|
+| real, after Seq1 | 0.982 | 0.948 | 0.967 |
+| real, after Seq2 | 0.987 | 0.958 | 0.977 |
+| real, after the exam | 0.995 | 0.975 | 0.995 |
+| simulated, after Seq1 | 0.973 | 0.879 | 0.959 |
+| simulated, after the exam | 0.995 | 0.930 | 1.000 |
+
+| risk flag + watch list | listed | failing stayers reached | leavers reached | listed who pass |
+|---|---|---|---|---|
+| real, at Seq1 | 18.9% | 81% | 98% | 10.7% |
+| real, by Seq2 | | 86% | 99% | 9.7% |
+| real, in the semester | 19.0% | 91% | 99% | 8.2% |
+| real, risk flag only at Seq1 | 10.0% | 33% | 79% | 1.6% |
+| simulated, at Seq1 | 15.5% | 74% | 95% | 24% |
+
+**Quote the Seq1 figures (33% -> 81%) as the early-warning result.** The 91% includes the exam
+checkpoint, where the result is in effect known.
+
 - Fairness of the list: failing stayers are reached about equally (gender +2.9 points
   [-1.1, +7.4]). Men who pass are listed more often than women who pass: 5.6% vs 2.6% (real),
   8.4% vs 5.3% (simulated).
@@ -643,9 +667,9 @@ predicted risk 10.9% against 10.7% observed.
   than random ones.
 - Fairness: one ranking gap for men in semester 1 (-0.042), traced to failing men staying on, not
   to the model; no gap in missed dropouts or detection delay.
-- Decision support: the 10% risk flag is 99% on students in need but reaches 41% of failing
-  students who stay; a second score and watch list raise this to 91% with 8% of listed students
-  fine.
+- Decision support: the 10% risk flag is 99% on students in need but at the first assessment
+  reaches 33% of failing students who stay; a second score and watch list raise this to 81% (91%
+  over the semester, the last part at the exam checkpoint).
 - Recourse: only a pass-level performance clears a flag (a gain of 4 to 5 marks on average). Do
   not give a feasibility rate for real students.
 - Say that semesters 3-6 are simulated and serve as a method demonstration.

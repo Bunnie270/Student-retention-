@@ -94,7 +94,7 @@ Figure 4.1 shows the four models across checkpoints.
 | | EBM | 0.890 [0.879, 0.902] | 0.779 [0.756, 0.801] | 0.370 | 0.040 |
 | | CatBoost | 0.882 [0.871, 0.894] | 0.754 [0.730, 0.781] | 0.361 | 0.042 |
 
-In ranking, STRIDE is level with logistic regression and CatBoost and ahead of the explainable boosting machine. CatBoost is more precise at the headline checkpoint in cross-validation (AUPRC difference -0.116 [-0.182, -0.058]). On the two-semester label the order reverses: STRIDE and logistic regression lead, and CatBoost is 0.025 lower in AUROC. STRIDE is the best-calibrated model in every scope but one (Figure 4.2).
+In cross-validation STRIDE is level with logistic regression and ahead of the explainable boosting machine. It is slightly behind CatBoost on the label "leaves this semester": at the headline checkpoint CatBoost has the higher AUROC (0.969 against 0.963) and is clearly more precise (AUPRC difference -0.116 [-0.182, -0.058]). On the two-semester label the order reverses: STRIDE and logistic regression lead, and CatBoost is 0.025 lower in AUROC; the same holds for the final outcome (Section 4.2.5). On held-out students the four models are indistinguishable at the headline checkpoint (Section 4.2.3). The timing of exits after semester 2 in the two-semester label is simulated (Section 3.14, limitation 6); the final-outcome label, which needs no timing, points the same way. STRIDE is the best-calibrated model in every scope but one (Figure 4.2).
 
 ![Figure 4.2. Reliability of the predicted risk, real layer.](results/figures/reliability_real.png)
 
@@ -215,11 +215,11 @@ Men and non-single students are flagged more often, in line with their higher dr
 | Dropout rate among students with a mean below 8 | 42.7% | 23.7% | -18.9 points [-27.4, -10.2] |
 | Mean predicted risk among students with a mean below 8 | 0.33 | 0.31 | -0.02 [-0.05, +0.02] |
 
-Once men are given women's distribution of marks, the gap disappears, in every model. The model assigns men and women the same risk at the same marks. What differs is the outcome: a failing first semester is followed by leaving for 43% of women and 24% of men. Among men many failing students stay, and they are ranked alongside those who leave. The gap thus arises from the outcome rather than from the model. Its practical consequence is that a flag on a male student with failing marks in semester 1 is more often a false alarm. Why failing men stay more often cannot be answered from this data.
+The interval of the first row differs slightly from Table 4.11 ([-0.076, -0.012]) because the two analyses use different bootstraps (500 and 1,000 resamples); the estimate is the same. Once men are given women's distribution of marks, the gap disappears, in every model. The model assigns men and women the same risk at the same marks. What differs is the outcome: a failing first semester is followed by leaving for 43% of women and 24% of men. Among men many failing students stay, and they are ranked alongside those who leave. The gap thus arises from the outcome rather than from the model. Its practical consequence is that a flag on a male student with failing marks in semester 1 is more often a false alarm. Why failing men stay more often cannot be answered from this data.
 
 ### 4.4.3 Longer horizons
 
-On the longer horizons the picture differs. For leaving within two semesters, women who leave are missed more often than men among the top 10% (gap -0.111 [-0.164, -0.057]), and single students more often than non-single students (-0.227 [-0.289, -0.151]). The same holds for the final outcome (Table 4.13).
+On the longer horizons the picture differs. For leaving within two semesters, women who leave are missed more often than men among the top 10% (gap -0.111 [-0.164, -0.057]), and single students more often than non-single students (-0.227 [-0.289, -0.151]). This label's timing for exits after semester 2 is simulated (Section 3.14, limitation 6); the final-outcome label, which needs no timing, points the same way (Table 4.13).
 
 **Table 4.13. Gender and the final outcome (STRIDE, semester-1 examination; 1,922 women, 982 men).**
 
@@ -237,7 +237,7 @@ The fairness conclusion therefore depends on the horizon. For the flag that the 
 
 ### 4.4.4 Detection delay
 
-At a capacity of 10%, 10% of the students who leave in semesters 1 or 2 are never flagged, and those who are flagged have on average 3.59 checkpoints between their first flag and leaving. Standardised by semester of leaving, men and women receive the same warning (gap 0.00 checkpoints [-0.30, +0.34]). A flag based on the two-semester score gives men a longer warning (+0.46 [+0.09, +0.86]). Figure 4.4 shows the share of leavers flagged by each checkpoint.
+At a capacity of 10%, 10% of the students who leave in semesters 1 or 2 are never flagged, and those who are flagged have on average 3.59 checkpoints between their first flag and leaving. Standardised by semester of leaving, men and women receive the same warning (gap 0.00 checkpoints [-0.30, +0.34]). A flag based on the two-semester score gives men a longer warning (+0.46 [+0.09, +0.86]). Figure 4.4 shows the share of leavers flagged by each checkpoint. The length of the warning is affected by limitation 1: the generated continuous assessments make the early checkpoints of a real semester more informative than real ones would be, so real warnings would probably be shorter.
 
 ![Figure 4.4. Detection of students who leave, by gender, real layer.](results/figures/detection_delay_real.png)
 
@@ -262,7 +262,7 @@ Whether these proxies are used against a group was examined through the explanat
 | Two semesters | Men - women | +0.23 [+0.19, +0.26] | +0.81 [+0.70, +0.92] |
 | | Non-single - single | +0.56 [+0.51, +0.62] | +0.60 [+0.43, +0.80] |
 
-For the flag of the system, the higher risk of men and of non-single students comes from their grades; their entry attributes do not raise it. Among flagged students the entry attributes account for 5.5% (men) and 6.7% (women) of the contribution and are never the largest part. On the two-semester label, however, the entry attributes do raise the risk of men, and of non-single students by about as much as their grades do. This matches the observed outcome differences, but it is risk attributed to who a student is at entry and not to what the student did, and it argues for showing the static share next to any long-horizon score.
+For the flag of the system, the higher risk of men and of non-single students comes from their grades; their entry attributes do not raise it. Among flagged students the entry attributes account for 5.5% (men) and 6.7% (women) of the contribution and are never the largest part. On the two-semester label, however, the entry attributes do raise the risk of men, and of non-single students by about as much as their grades do. The two-semester rows rest on a label whose timing after semester 2 is simulated (limitation 6), so their size should be read with that in mind. The finding matches the observed outcome differences, but it is risk attributed to who a student is at entry and not to what the student did, and it argues for showing the static share next to any long-horizon score.
 
 ### 4.4.7 Recording bias in disciplinary data (simulated)
 
@@ -337,16 +337,35 @@ Practically every flagged student either leaves or fails: what an accuracy table
 | Failing against passing among stayers, AUROC | 0.988 / 0.959 | 0.983 / 0.903 |
 | Calibration error of the need score | 0.004 | 0.004 |
 
+These pooled figures must be read by checkpoint. At the examination checkpoint all marks of the semester are visible, and whether a student who stays has failed the semester can be computed from them. Table 4.18a separates the checkpoints and adds a single visible input, the share of units not passing, as a reference.
+
+**Table 4.18a. Failing against passing among students who stay, by checkpoint (AUROC).**
+
+| Checkpoint | Real: need score | Real: leaving risk | Real: one input | Simulated: need score | Simulated: leaving risk | Simulated: one input |
+|---|---|---|---|---|---|---|
+| After Seq1 | 0.982 | 0.948 | 0.967 | 0.973 | 0.879 | 0.959 |
+| After Seq2 | 0.987 | 0.958 | 0.977 | 0.980 | 0.901 | 0.972 |
+| After the examination | 0.995 | 0.975 | 0.995 | 0.995 | 0.930 | 1.000 |
+
+After the examination the single input ranks failing students as well as the model does: at that point the need score reads off a result that is already determined, and describes the situation after results rather than giving an early warning. Its contribution lies at the earlier checkpoints, where in the real layer it is ahead of the single input by 0.01 to 0.02 and of the leaving risk by about 0.03, and by more in the simulated layer. In the real layer even these early values are raised by the generated continuous assessments (limitation 1).
+
 **Table 4.19. Who the lists reach.**
 
-| List | Listed | Failing stayers reached | Leavers reached | Listed students who pass |
-|---|---|---|---|---|
-| Real: risk flag only | 10.0% | 41% | 89% | 0.7% |
-| Real: risk flag and watch list | 19.0% | 91% | 99% | 8% |
-| Simulated: risk flag only | 10.0% | 38% | 92% | 23% |
-| Simulated: risk flag and watch list | 15.7% | 90% | 98% | 21% |
+| List | Raised | Listed | Failing stayers reached | Leavers reached | Listed students who pass |
+|---|---|---|---|---|---|
+| Real: risk flag only | at Seq1 | 10.0% | 33% | 79% | 1.6% |
+| | by Seq2 | | 38% | 84% | 1.1% |
+| | during the semester | 10.0% | 41% | 89% | 0.7% |
+| Real: risk flag and watch list | at Seq1 | 18.9% | 81% | 98% | 10.7% |
+| | by Seq2 | | 86% | 99% | 9.7% |
+| | during the semester | 19.0% | 91% | 99% | 8.2% |
+| Simulated: risk flag only | at Seq1 | 10.0% | 32% | 84% | 25% |
+| | during the semester | 10.0% | 38% | 92% | 23% |
+| Simulated: risk flag and watch list | at Seq1 | 15.5% | 74% | 95% | 24% |
+| | by Seq2 | | 82% | 96% | 24% |
+| | during the semester | 15.7% | 90% | 98% | 21% |
 
-With the watch list the system reaches 91% of the failing students who stay, at the price of a list about twice as long on which 8% of students turn out to pass. The gain over the earlier definitions is largest in later semesters, where failing and leaving come apart: a watch list defined by a leaving risk of at least 2% reached 56% of failing stayers in the simulated semesters, against 90%.
+"Listed" is the share of students on a list at a checkpoint. The rows "at Seq1" are the early-warning figures. With the watch list the system reaches 81% of the failing students who stay already at the first assessment of the semester, against 33% with the risk flag alone, on a list about twice as long on which 11% of students turn out to pass. Over the whole semester the reach is 91%, but the last ten points are added at the examination checkpoint, when the result is in effect known. The gain over the earlier definitions is largest in later semesters, where failing and leaving come apart: a watch list defined by a leaving risk of at least 2% reached 56% of failing stayers in the simulated semesters, against 90%.
 
 Failing students are reached about equally across groups (men against women +2.9 points [-1.1, +7.4]). Among students who pass, men appear on a list more often than women: 5.6% against 2.6% (+2.9 points [+1.6, +4.3]) in the real layer. This is the pattern of Section 4.4.2 again: more men have failing marks during a semester and pass in the end. The cost is an unneeded contact with an adviser, not a withheld one.
 
@@ -364,7 +383,7 @@ Failing students are reached about equally across groups (men against women +2.9
 | Left without a risk flag | 5.2% | 8.7% |
 | Still open when the data end | 88.5% | 1.7% |
 
-Students with an anomaly flag leave 2.5 times as often as students without any flag in the real layer, far less often than students with the risk flag. The flag is a prompt to look at a student, not a second risk flag. With a single real semester in which it can occur, most episodes cannot resolve before the data end; its life cycle is visible only in the simulated semesters, where three quarters of episodes end in recovery. The flag does not find failing students: 69% of its flags are on students who pass, because it marks a change against the student's own record and most failing students were failing before.
+Students with an anomaly flag leave 2.5 times as often as students without any flag in the real layer, far less often than students with the risk flag. The flag is a prompt to look at a student, not a second risk flag. With a single real semester in which it can occur, most episodes cannot resolve before the data end; its life cycle is visible only in the simulated semesters, where three quarters of episodes end in recovery. In the real layer the flag compares generated continuous assessments with a single earlier semester, so its rates there are affected by limitation 1 and should be read as indicative. The flag does not find failing students: 69% of its flags are on students who pass, because it marks a change against the student's own record and most failing students were failing before.
 
 When a flag decays after recovery, the predicted risk falls by the same amount for men and women in the simulated layer (gap +0.04 logit [-1.67, +1.57]).
 
@@ -424,9 +443,9 @@ Running the complete pipeline in one go on the saved models reproduced every num
 ## 4.10 Summary of findings
 
 1. **Form of the model.** A strong penalty on the residual together with current-term features in the additive part gives complete explanations at higher accuracy than the searched setting. The sequence encoder contributes nothing even when it is free to.
-2. **Accuracy.** After the first-semester examination STRIDE identifies students who leave that semester with an AUROC of 0.963 in cross-validation and 0.965 on held-out students, and predicts the final outcome with an AUROC of 0.930 (0.917 without the undated fee indicators). It is level with logistic regression, level with or ahead of CatBoost and ahead of the explainable boosting machine. One mark-based input alone reaches 0.94 and 0.90.
+2. **Accuracy.** After the first-semester examination STRIDE identifies students who leave that semester with an AUROC of 0.963 in cross-validation and 0.965 on held-out students, and predicts the final outcome with an AUROC of 0.930 (0.917 without the undated fee indicators). In cross-validation it is level with logistic regression, slightly behind CatBoost on leaving this semester and ahead of it on the two-semester and final-outcome labels, and ahead of the explainable boosting machine; on held-out students the four models are indistinguishable at the headline checkpoint. One mark-based input alone reaches 0.94 and 0.90.
 3. **Progression.** The earlier record improves predictions modestly, early in a semester and for the longer horizon. It also takes over a growing share of the explanation from semester 2.
 4. **Fairness.** For the system's flag, no group is missed more often; men are ranked less well in semester 1 because failing men more often stay, not because the model treats them differently. For the eventual outcome, women who drop out are missed more often. Entry attributes proxy the audit attributes but raise group risk only on the longer horizon.
 5. **Explanations.** They are complete for every prediction, faithful under deletion of the named events, stable within a semester, and should be shown as an average over seeds.
-6. **Decision support.** The top-10% flag falls almost only on students in need but reaches 41% of failing students who stay. A second score and watch list reach 91%, on a list twice as long with 8% of students who pass, among them more men than women.
+6. **Decision support.** The top-10% flag falls almost only on students in need but reaches 41% of failing students who stay (33% at the first assessment). A second score and watch list reach 81% at the first assessment and 91% by the end of the semester, on a list twice as long with about one student in ten who passes, among them more men than women. After the examination the second score only restates a result that the visible marks already determine.
 7. **Recourse.** According to the model, only a pass-level performance clears a flag, which is a gain of 4 to 5 marks for the average flagged student.

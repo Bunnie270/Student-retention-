@@ -1,16 +1,72 @@
 # STRIDE: A Fairness-Aware, Explainable Decision-Support System for Student Retention
 
-Draft of 2026-12-16: abstract, methodology (Chapter 3) and results (Chapter 4).
-Assembled from `ABSTRACT.md`, `METHODOLOGY.md` and `RESULTS.md`; edit those files and rebuild this one.
+Draft assembled by `build_draft.py` from the chapter files; edit those and rebuild.
 Figures are linked from `results/figures/` and `results/screenshots/`.
+
+---
 
 ## Abstract
 
-Early-warning systems for student dropout are usually judged on accuracy alone, yet advisers must understand a warning and institutions must show that it treats groups fairly. This thesis develops and audits STRIDE, a decision-support system that estimates, after each assessment in each semester, the risk that a student leaves. STRIDE is an additive discrete-time competing-risks hazard model over entry attributes, progression features built from the cumulative record, and attention-weighted events of the current semester, so that every prediction is exactly the sum of named contributions. It is evaluated on 4,424 students of a Portuguese polytechnic (Realinho et al., 2022): two real semesters, and four further semesters simulated to end in each student's real outcome and reported separately as a method demonstration.
+Early-warning systems for student dropout are usually judged on accuracy alone, yet advisers must understand a warning and institutions must show that it treats groups fairly. This thesis develops and audits STRIDE, a decision-support system that estimates, after each assessment of each semester, the risk that a student leaves. STRIDE is an additive discrete-time competing-risks hazard model over entry attributes, progression features and current-semester events, so every prediction is exactly the sum of named contributions. It is evaluated on 4,424 students of a Portuguese polytechnic (Realinho et al., 2022): two real semesters, and four simulated semesters reported separately as a demonstration.
 
-After the first-semester exam, STRIDE identifies students who leave at the end of that semester with an AUROC of 0.963 in cross-validation and 0.965 on held-out students tested once. Because the semester of leaving is inferred in this dataset, the real final outcome (dropout against graduation) was also predicted from the same checkpoint: AUROC 0.930 in cross-validation, and 0.917 without two fee indicators of unknown date. In both tasks STRIDE matches logistic regression, matches or exceeds gradient boosting, and exceeds an explainable boosting machine, while giving a complete explanation for every prediction; the events it names move a prediction 3.6 times more than random ones. A transformer encoder over the semester sequence added nothing, and the earlier record improved predictions only modestly, mainly early in a semester.
+After the first-semester exam, STRIDE identifies students who leave that semester with an AUROC of 0.963 in cross-validation and 0.965 on held-out students, and predicts the final outcome (dropout or graduation) with an AUROC of 0.930. It matches logistic regression and exceeds an explainable boosting machine; it matches gradient boosting on held-out students and exceeds it on longer horizons. Every prediction has a complete explanation. A transformer encoder added nothing, and the earlier record helped only modestly.
 
-The fairness audit showed that its conclusions depend on the horizon. For leaving in the current semester, men were ranked less accurately after the first semester; the gap arose from the outcome rather than the model, since at equal marks both genders received the same risk but failing men stayed enrolled far more often than failing women, and missed dropouts and detection delay did not differ by gender. For the final outcome, women who dropped out were missed more often than men (26% against 18%), because more of them had passing marks in the first semester. Judged against need, 99% of students under the top-10% flag either left or failed the semester, but the flag reached only 41% of failing students who stayed. A second score and watch list raised this to 91%, with 8% of listed students needing no support and passing men listed about twice as often as passing women. Counterfactual analysis showed that only a pass-level performance clears a flag. A prototype demonstrates the system on simulated data.
+Fairness depended on the horizon. For leaving this semester no group was missed more often; men were ranked less accurately after the first semester because failing men more often stayed enrolled, not because the model scored them differently. For the final outcome, women who dropped out were missed more often than men (26% against 18%). Judged against need, 99% of students under the top-10% flag left or failed the semester, but at the first assessment the flag reached only 33% of failing students who stayed. A second score and watch list raised this to 81%, on a list twice as long. According to the model, only a pass-level performance clears a flag. A prototype demonstrates the system on simulated data.
+
+---
+
+# Chapter 1. Introduction
+
+## 1.1 Problem and motivation
+
+Students who leave higher education without a degree lose time and money, and their institutions lose students they admitted and taught. Many institutions therefore want to know early which students are at risk, so that an adviser can reach them while support can still change the outcome. Student records make this possible: marks, attendance, fee payments and administrative events accumulate from the first weeks of the first semester. [Add references on the scale and cost of dropout and on early-warning systems.]
+
+A prediction alone does not help a student. Three conditions decide whether an early-warning system is usable.
+
+First, a warning must arrive in time and rest only on what is known when it is issued. A model trained on end-of-semester records can look accurate and still be useless in week seven, and inputs that quietly encode the outcome make reported accuracy meaningless.
+
+Second, an adviser must be able to understand a warning. A risk score with no reasons gives the adviser nothing to say to the student and nothing to act on. Explanations added to an opaque model after the fact are approximations, and an adviser cannot tell when they are wrong.
+
+Third, an institution must be able to show that the system treats groups of students fairly. A model can be accurate overall and still miss one group more often than another, or attach risk to who a student is and not to what the student has done. Excluding protected attributes from a model does not settle this, because other inputs can stand in for them.
+
+There is also a fourth condition that is easily overlooked. A warning system is usually evaluated against one event, leaving. But a student who fails a semester and stays also needs support, and by that standard such a student is a false alarm if flagged and invisible if not. Whether a flag reaches the students who need help is a different question from whether it predicts departure, and an institution with limited advising capacity needs the answer to the first.
+
+## 1.2 Aim and research questions
+
+This thesis develops and audits STRIDE, a decision-support system that estimates the risk that a student leaves, after each assessment of each semester, with an explanation that is exact by construction, and that is audited for fairness across groups. It addresses four research questions.
+
+1. **Accuracy with full explainability.** Can an additive, fully explainable hazard model match black-box and glass-box models in identifying students who leave, at each assessment of a semester?
+2. **Sequence modelling.** Does a sequence model over a student's semesters add to hand-built features that describe the student's progression?
+3. **Fairness and horizon.** Does the system treat groups fairly, and does the answer depend on the prediction horizon?
+4. **Reaching students in need.** Does a risk flag reach the students who need support, and what does a second tier of warning add?
+
+## 1.3 Approach
+
+The system is built on the public dataset of Realinho et al. (2022), which describes 4,424 students of a Portuguese polytechnic over their first two semesters and records their final status. Predictions are made at three checkpoints in each semester. A single function controls what the model may see at each checkpoint, and automated tests fail if any input uses later information. Because the source ends after the second semester, four further semesters were simulated so that the method could be demonstrated over a whole programme; results on simulated semesters are reported separately and never presented as real performance.
+
+The model is a discrete-time competing-risks hazard model whose prediction is the sum of named contributions: entry attributes, academic history, the current semester, momentum, and non-academic factors. It is compared with logistic regression, an explainable boosting machine and gradient-boosted trees on the same inputs and the same splits. Protected attributes never enter any model and are used only in the audit. A fifth of the students were set aside and used once, for a final test.
+
+## 1.4 Contributions
+
+1. **An additive hazard model with exact, complete explanations.** STRIDE matches logistic regression and gradient boosting on held-out students and exceeds an explainable boosting machine, while every prediction decomposes exactly into named contributions with a negligible unexplained remainder.
+2. **A clean negative result for sequence modelling.** A causal transformer over the semesters, given every opportunity to contribute, adds nothing once progression features and current-semester summaries are in the additive part. The three model settings that establish this are reported in full.
+3. **Evaluation of flags against need, and a second tier.** Judged against "leaves or fails the semester", a flag on the top tenth of students falls almost only on students in need but reaches a minority of failing students who stay. A second score trained on that broader outcome, and a watch list built on it, more than double the reach at the first assessment of a semester.
+4. **A fairness finding that depends on the horizon, with its cause.** For leaving in the current semester men are ranked less accurately, and a decomposition traces this to outcomes rather than to the model. For the eventual outcome, women who drop out are missed more often. The audit also shows where proxies for protected attributes raise a group's predicted risk and where they do not.
+5. **A reproducible pipeline with tested safeguards.** Leakage tests, a single-use final test set, fixed seeds and a one-command pipeline make every reported number traceable to a script and a configuration file.
+
+## 1.5 Scope
+
+The thesis is a methodological study on one public dataset. It makes no claim about other institutions or intakes, and none about the effect of acting on a warning: no intervention was carried out and no adviser used the prototype. Results that depend on dated fees, disciplinary records, reasons for leaving or more than one earlier semester come from simulated semesters and show that the method works, not how well it would perform. Within the two real semesters, assessment-level marks are generated from the real semester results; the consequences are stated where they matter (Section 3.14).
+
+## 1.6 Outline
+
+Chapter 2 reviews the literature on dropout prediction, interpretable models, fairness in educational prediction and counterfactual recourse. Chapter 3 describes the data, the model and the evaluation. Chapter 4 reports the results. Chapter 5 discusses them in the light of the research questions, draws out the implications for an institution, and sets out the limitations and future work.
+
+---
+
+# Chapter 2. Literature review
+
+Not drafted yet. Planned sections: dropout prediction in higher education; time-to-event and landmark framing; interpretable models; fairness in educational prediction; counterfactual recourse; decision support and capacity.
 
 ---
 
@@ -70,6 +126,12 @@ The first rule uses semester-2 data only. A prediction made in semester 1 cannot
 ### 3.2.5 Semester calendar
 
 Each semester runs from day 0 to day 135: fees are due on day 30, Seq1 falls on day 45, Seq2 on day 90, the examination on day 120 and results are published on day 135. The pass mark is 10 out of 20.
+
+### 3.2.6 Data protection and ethics
+
+The dataset is public and is distributed by the UCI Machine Learning Repository under a Creative Commons Attribution 4.0 International licence (Realinho et al., 2021; DOI 10.24432/C5MC89). No new data were collected for this thesis. The records contain no names or identifiers, and no attempt was made to link them to other sources. The simulated semesters describe no real events.
+
+Gender is recorded in the source as a binary attribute, so the audit cannot speak to other gender identities. The protected attributes are used for auditing only (Section 3.1). The prototype shows simulated data only, and its routing rule is designed so that disciplinary information can never be a reason to withhold support.
 
 ## 3.3 Prediction points and labels
 
@@ -321,21 +383,27 @@ How often students actually achieve a given gain within a semester is not report
 
 The decision-support prototype is a web application with five pages: a cohort view ranked by risk with the three signals and the route; a student view with the risk over time, the breakdown of the prediction, its five main reasons and the events of the current semester; the fairness audit; the comparison of models; and a page that scores uploaded student files with the trained models. The cohort and student views show simulated semesters only and say so on every page. The upload path was tested with files built from held-out students, anonymised, cut off at a checkpoint and stripped of outcomes and audit attributes.
 
-Every number in the thesis is written to a file by a script that reads its settings from a configuration file. A single command runs the 27 steps that regenerate all results except the final test. Retraining the six main models from scratch reproduced the real-layer models bit for bit and the simulated-layer predictions to six decimal places. The software is written in Python 3.11 with PyTorch, scikit-learn, InterpretML, CatBoost, scikit-survival, DiCE and Streamlit, and is covered by 333 automated tests.
+Every number in the thesis is written to a file by a script that reads its settings from a configuration file. A single command runs the 27 steps that regenerate all results except the final test. Retraining the six main models from scratch reproduced the real-layer models bit for bit and the simulated-layer predictions to six decimal places. The software is written in Python 3.11 with PyTorch, scikit-learn, InterpretML, CatBoost, scikit-survival, DiCE and Streamlit, and is covered by 333 automated tests. All computation was done on a laptop with a four-core processor and no graphics card. A full run of the pipeline takes about 18 hours on that machine, most of it for the ablation and sensitivity retraining, and the four side experiments about six hours more.
 
 ## 3.14 Limitations of the method
 
-1. **Generated within-semester marks.** In the real layer the continuous assessments are derived from each unit's final mark. A mark dated day 45 therefore already reflects the end-of-semester result. Accuracy at the early checkpoints of semesters 1 and 2 is overstated, and the three checkpoints of a semester appear almost equally informative. For the same reason, changes in marks within a real semester come from the generator, and no claim is made about how often real students achieve the gains that recourse requires.
+1. **Generated within-semester marks.** In the real layer the continuous assessments are derived from each unit's final mark. A mark dated day 45 therefore already reflects the end-of-semester result, and changes in marks within a real semester come from the generator. This affects every real-layer result that depends on what is known before the examination or on movement within a semester:
+   - accuracy at the Seq1 and Seq2 checkpoints, which is overstated, so that the three checkpoints of a semester appear almost equally informative;
+   - detection delay, since early flags are easier than they would be with real assessments;
+   - the reach of the need score and watch list before the examination;
+   - the anomaly flag, which compares generated assessments with the student's earlier record;
+   - recourse, for which no claim is made about how often real students achieve the required gains.
 2. **Inferred time of leaving.** The semester of leaving is inferred (Section 3.2.4). The semester-2 label is partly a function of semester-2 results. The final-outcome label avoids the rule but excludes students still enrolled and has no held-out test.
-3. **Simulated semesters.** Everything that depends on dated fees, sanctions, reasons for leaving or more than one earlier semester rests on simulation: routing, the life cycle of the anomaly flag, the recording-bias test and most of the progression analysis. Leaving for unpaid fees is nearly determined by the simulated balance.
-4. **Undated fee indicators.** The two real fee indicators may have been recorded after a student left. Results are given with and without them, and the result without them is the conservative one.
-5. **Mixed horizon.** In semesters 1 and 2 the two-semester label reaches into simulated semesters.
-6. **One institution and one cohort.** The data carry no intake year, so no test across intakes is possible. The held-out students are unseen students of the same cohort, not a new intake or institution.
-7. **Small groups.** International and special-needs students are too few to audit, and the held-out set contains 44 dropouts at the headline checkpoint.
-8. **Untuned comparison models.** The three reference models use default settings.
-9. **One sequence architecture.** The conclusion about the transformer holds for one architecture, one search budget and at most two real semesters of history; it is not a claim about sequence models in general.
-10. **Second score.** The need score has no held-out test and no explanation breakdown, and watch-list students are routed by the fee share of the leaving risk.
-11. **Recourse assumptions.** A change in marks is spread evenly over units, and a missed unit is assumed to receive the target mark.
+3. **The examination checkpoint is close to "after results".** At day 120 all marks of the semester are visible, and the final mark of each unit is a fixed combination of them. Whether a student who stays has failed the semester can then be computed from visible inputs. Results at the examination checkpoint for the need label, and for the leaving label in semester 2, describe the situation once results are in effect known, not an early warning. The leakage test cannot detect this, because each input is legitimately visible. Results for the need score are therefore also reported by checkpoint.
+4. **Simulated semesters.** Everything that depends on dated fees, sanctions, reasons for leaving or more than one earlier semester rests on simulation: routing, the life cycle of the anomaly flag, the recording-bias test and most of the progression analysis. Leaving for unpaid fees is nearly determined by the simulated balance.
+5. **Undated fee indicators.** The two real fee indicators may have been recorded after a student left. Results are given with and without them, and the result without them is the conservative one.
+6. **Mixed horizon.** In semesters 1 and 2 the two-semester label includes exits in semesters 3 and 4. Those dropouts are real, but their semester is simulated. This affects the real-layer accuracy, fairness, detection-delay and explanation results on that label.
+7. **One institution and one cohort.** The data carry no intake year, so no test across intakes is possible. The held-out students are unseen students of the same cohort, not a new intake or institution.
+8. **Small groups.** International and special-needs students are too few to audit, and the held-out set contains 44 dropouts at the headline checkpoint.
+9. **Untuned comparison models.** The three reference models use default settings.
+10. **One sequence architecture.** The conclusion about the transformer holds for one architecture, one search budget and at most two real semesters of history; it is not a claim about sequence models in general.
+11. **Second score.** The need score has no held-out test and no explanation breakdown, and watch-list students are routed by the fee share of the leaving risk.
+12. **Recourse assumptions.** A change in marks is spread evenly over units, and a missed unit is assumed to receive the target mark.
 
 ---
 
@@ -435,7 +503,7 @@ Figure 4.1 shows the four models across checkpoints.
 | | EBM | 0.890 [0.879, 0.902] | 0.779 [0.756, 0.801] | 0.370 | 0.040 |
 | | CatBoost | 0.882 [0.871, 0.894] | 0.754 [0.730, 0.781] | 0.361 | 0.042 |
 
-In ranking, STRIDE is level with logistic regression and CatBoost and ahead of the explainable boosting machine. CatBoost is more precise at the headline checkpoint in cross-validation (AUPRC difference -0.116 [-0.182, -0.058]). On the two-semester label the order reverses: STRIDE and logistic regression lead, and CatBoost is 0.025 lower in AUROC. STRIDE is the best-calibrated model in every scope but one (Figure 4.2).
+In cross-validation STRIDE is level with logistic regression and ahead of the explainable boosting machine. It is slightly behind CatBoost on the label "leaves this semester": at the headline checkpoint CatBoost has the higher AUROC (0.969 against 0.963) and is clearly more precise (AUPRC difference -0.116 [-0.182, -0.058]). On the two-semester label the order reverses: STRIDE and logistic regression lead, and CatBoost is 0.025 lower in AUROC; the same holds for the final outcome (Section 4.2.5). On held-out students the four models are indistinguishable at the headline checkpoint (Section 4.2.3). The timing of exits after semester 2 in the two-semester label is simulated (Section 3.14, limitation 6); the final-outcome label, which needs no timing, points the same way. STRIDE is the best-calibrated model in every scope but one (Figure 4.2).
 
 ![Figure 4.2. Reliability of the predicted risk, real layer.](results/figures/reliability_real.png)
 
@@ -556,11 +624,11 @@ Men and non-single students are flagged more often, in line with their higher dr
 | Dropout rate among students with a mean below 8 | 42.7% | 23.7% | -18.9 points [-27.4, -10.2] |
 | Mean predicted risk among students with a mean below 8 | 0.33 | 0.31 | -0.02 [-0.05, +0.02] |
 
-Once men are given women's distribution of marks, the gap disappears, in every model. The model assigns men and women the same risk at the same marks. What differs is the outcome: a failing first semester is followed by leaving for 43% of women and 24% of men. Among men many failing students stay, and they are ranked alongside those who leave. The gap thus arises from the outcome rather than from the model. Its practical consequence is that a flag on a male student with failing marks in semester 1 is more often a false alarm. Why failing men stay more often cannot be answered from this data.
+The interval of the first row differs slightly from Table 4.11 ([-0.076, -0.012]) because the two analyses use different bootstraps (500 and 1,000 resamples); the estimate is the same. Once men are given women's distribution of marks, the gap disappears, in every model. The model assigns men and women the same risk at the same marks. What differs is the outcome: a failing first semester is followed by leaving for 43% of women and 24% of men. Among men many failing students stay, and they are ranked alongside those who leave. The gap thus arises from the outcome rather than from the model. Its practical consequence is that a flag on a male student with failing marks in semester 1 is more often a false alarm. Why failing men stay more often cannot be answered from this data.
 
 ### 4.4.3 Longer horizons
 
-On the longer horizons the picture differs. For leaving within two semesters, women who leave are missed more often than men among the top 10% (gap -0.111 [-0.164, -0.057]), and single students more often than non-single students (-0.227 [-0.289, -0.151]). The same holds for the final outcome (Table 4.13).
+On the longer horizons the picture differs. For leaving within two semesters, women who leave are missed more often than men among the top 10% (gap -0.111 [-0.164, -0.057]), and single students more often than non-single students (-0.227 [-0.289, -0.151]). This label's timing for exits after semester 2 is simulated (Section 3.14, limitation 6); the final-outcome label, which needs no timing, points the same way (Table 4.13).
 
 **Table 4.13. Gender and the final outcome (STRIDE, semester-1 examination; 1,922 women, 982 men).**
 
@@ -578,7 +646,7 @@ The fairness conclusion therefore depends on the horizon. For the flag that the 
 
 ### 4.4.4 Detection delay
 
-At a capacity of 10%, 10% of the students who leave in semesters 1 or 2 are never flagged, and those who are flagged have on average 3.59 checkpoints between their first flag and leaving. Standardised by semester of leaving, men and women receive the same warning (gap 0.00 checkpoints [-0.30, +0.34]). A flag based on the two-semester score gives men a longer warning (+0.46 [+0.09, +0.86]). Figure 4.4 shows the share of leavers flagged by each checkpoint.
+At a capacity of 10%, 10% of the students who leave in semesters 1 or 2 are never flagged, and those who are flagged have on average 3.59 checkpoints between their first flag and leaving. Standardised by semester of leaving, men and women receive the same warning (gap 0.00 checkpoints [-0.30, +0.34]). A flag based on the two-semester score gives men a longer warning (+0.46 [+0.09, +0.86]). Figure 4.4 shows the share of leavers flagged by each checkpoint. The length of the warning is affected by limitation 1: the generated continuous assessments make the early checkpoints of a real semester more informative than real ones would be, so real warnings would probably be shorter.
 
 ![Figure 4.4. Detection of students who leave, by gender, real layer.](results/figures/detection_delay_real.png)
 
@@ -603,7 +671,7 @@ Whether these proxies are used against a group was examined through the explanat
 | Two semesters | Men - women | +0.23 [+0.19, +0.26] | +0.81 [+0.70, +0.92] |
 | | Non-single - single | +0.56 [+0.51, +0.62] | +0.60 [+0.43, +0.80] |
 
-For the flag of the system, the higher risk of men and of non-single students comes from their grades; their entry attributes do not raise it. Among flagged students the entry attributes account for 5.5% (men) and 6.7% (women) of the contribution and are never the largest part. On the two-semester label, however, the entry attributes do raise the risk of men, and of non-single students by about as much as their grades do. This matches the observed outcome differences, but it is risk attributed to who a student is at entry and not to what the student did, and it argues for showing the static share next to any long-horizon score.
+For the flag of the system, the higher risk of men and of non-single students comes from their grades; their entry attributes do not raise it. Among flagged students the entry attributes account for 5.5% (men) and 6.7% (women) of the contribution and are never the largest part. On the two-semester label, however, the entry attributes do raise the risk of men, and of non-single students by about as much as their grades do. The two-semester rows rest on a label whose timing after semester 2 is simulated (limitation 6), so their size should be read with that in mind. The finding matches the observed outcome differences, but it is risk attributed to who a student is at entry and not to what the student did, and it argues for showing the static share next to any long-horizon score.
 
 ### 4.4.7 Recording bias in disciplinary data (simulated)
 
@@ -678,16 +746,35 @@ Practically every flagged student either leaves or fails: what an accuracy table
 | Failing against passing among stayers, AUROC | 0.988 / 0.959 | 0.983 / 0.903 |
 | Calibration error of the need score | 0.004 | 0.004 |
 
+These pooled figures must be read by checkpoint. At the examination checkpoint all marks of the semester are visible, and whether a student who stays has failed the semester can be computed from them. Table 4.18a separates the checkpoints and adds a single visible input, the share of units not passing, as a reference.
+
+**Table 4.18a. Failing against passing among students who stay, by checkpoint (AUROC).**
+
+| Checkpoint | Real: need score | Real: leaving risk | Real: one input | Simulated: need score | Simulated: leaving risk | Simulated: one input |
+|---|---|---|---|---|---|---|
+| After Seq1 | 0.982 | 0.948 | 0.967 | 0.973 | 0.879 | 0.959 |
+| After Seq2 | 0.987 | 0.958 | 0.977 | 0.980 | 0.901 | 0.972 |
+| After the examination | 0.995 | 0.975 | 0.995 | 0.995 | 0.930 | 1.000 |
+
+After the examination the single input ranks failing students as well as the model does: at that point the need score reads off a result that is already determined, and describes the situation after results rather than giving an early warning. Its contribution lies at the earlier checkpoints, where in the real layer it is ahead of the single input by 0.01 to 0.02 and of the leaving risk by about 0.03, and by more in the simulated layer. In the real layer even these early values are raised by the generated continuous assessments (limitation 1).
+
 **Table 4.19. Who the lists reach.**
 
-| List | Listed | Failing stayers reached | Leavers reached | Listed students who pass |
-|---|---|---|---|---|
-| Real: risk flag only | 10.0% | 41% | 89% | 0.7% |
-| Real: risk flag and watch list | 19.0% | 91% | 99% | 8% |
-| Simulated: risk flag only | 10.0% | 38% | 92% | 23% |
-| Simulated: risk flag and watch list | 15.7% | 90% | 98% | 21% |
+| List | Raised | Listed | Failing stayers reached | Leavers reached | Listed students who pass |
+|---|---|---|---|---|---|
+| Real: risk flag only | at Seq1 | 10.0% | 33% | 79% | 1.6% |
+| | by Seq2 | | 38% | 84% | 1.1% |
+| | during the semester | 10.0% | 41% | 89% | 0.7% |
+| Real: risk flag and watch list | at Seq1 | 18.9% | 81% | 98% | 10.7% |
+| | by Seq2 | | 86% | 99% | 9.7% |
+| | during the semester | 19.0% | 91% | 99% | 8.2% |
+| Simulated: risk flag only | at Seq1 | 10.0% | 32% | 84% | 25% |
+| | during the semester | 10.0% | 38% | 92% | 23% |
+| Simulated: risk flag and watch list | at Seq1 | 15.5% | 74% | 95% | 24% |
+| | by Seq2 | | 82% | 96% | 24% |
+| | during the semester | 15.7% | 90% | 98% | 21% |
 
-With the watch list the system reaches 91% of the failing students who stay, at the price of a list about twice as long on which 8% of students turn out to pass. The gain over the earlier definitions is largest in later semesters, where failing and leaving come apart: a watch list defined by a leaving risk of at least 2% reached 56% of failing stayers in the simulated semesters, against 90%.
+"Listed" is the share of students on a list at a checkpoint. The rows "at Seq1" are the early-warning figures. With the watch list the system reaches 81% of the failing students who stay already at the first assessment of the semester, against 33% with the risk flag alone, on a list about twice as long on which 11% of students turn out to pass. Over the whole semester the reach is 91%, but the last ten points are added at the examination checkpoint, when the result is in effect known. The gain over the earlier definitions is largest in later semesters, where failing and leaving come apart: a watch list defined by a leaving risk of at least 2% reached 56% of failing stayers in the simulated semesters, against 90%.
 
 Failing students are reached about equally across groups (men against women +2.9 points [-1.1, +7.4]). Among students who pass, men appear on a list more often than women: 5.6% against 2.6% (+2.9 points [+1.6, +4.3]) in the real layer. This is the pattern of Section 4.4.2 again: more men have failing marks during a semester and pass in the end. The cost is an unneeded contact with an adviser, not a withheld one.
 
@@ -705,7 +792,7 @@ Failing students are reached about equally across groups (men against women +2.9
 | Left without a risk flag | 5.2% | 8.7% |
 | Still open when the data end | 88.5% | 1.7% |
 
-Students with an anomaly flag leave 2.5 times as often as students without any flag in the real layer, far less often than students with the risk flag. The flag is a prompt to look at a student, not a second risk flag. With a single real semester in which it can occur, most episodes cannot resolve before the data end; its life cycle is visible only in the simulated semesters, where three quarters of episodes end in recovery. The flag does not find failing students: 69% of its flags are on students who pass, because it marks a change against the student's own record and most failing students were failing before.
+Students with an anomaly flag leave 2.5 times as often as students without any flag in the real layer, far less often than students with the risk flag. The flag is a prompt to look at a student, not a second risk flag. With a single real semester in which it can occur, most episodes cannot resolve before the data end; its life cycle is visible only in the simulated semesters, where three quarters of episodes end in recovery. In the real layer the flag compares generated continuous assessments with a single earlier semester, so its rates there are affected by limitation 1 and should be read as indicative. The flag does not find failing students: 69% of its flags are on students who pass, because it marks a change against the student's own record and most failing students were failing before.
 
 When a flag decays after recovery, the predicted risk falls by the same amount for men and women in the simulated layer (gap +0.04 logit [-1.67, +1.57]).
 
@@ -765,12 +852,83 @@ Running the complete pipeline in one go on the saved models reproduced every num
 ## 4.10 Summary of findings
 
 1. **Form of the model.** A strong penalty on the residual together with current-term features in the additive part gives complete explanations at higher accuracy than the searched setting. The sequence encoder contributes nothing even when it is free to.
-2. **Accuracy.** After the first-semester examination STRIDE identifies students who leave that semester with an AUROC of 0.963 in cross-validation and 0.965 on held-out students, and predicts the final outcome with an AUROC of 0.930 (0.917 without the undated fee indicators). It is level with logistic regression, level with or ahead of CatBoost and ahead of the explainable boosting machine. One mark-based input alone reaches 0.94 and 0.90.
+2. **Accuracy.** After the first-semester examination STRIDE identifies students who leave that semester with an AUROC of 0.963 in cross-validation and 0.965 on held-out students, and predicts the final outcome with an AUROC of 0.930 (0.917 without the undated fee indicators). In cross-validation it is level with logistic regression, slightly behind CatBoost on leaving this semester and ahead of it on the two-semester and final-outcome labels, and ahead of the explainable boosting machine; on held-out students the four models are indistinguishable at the headline checkpoint. One mark-based input alone reaches 0.94 and 0.90.
 3. **Progression.** The earlier record improves predictions modestly, early in a semester and for the longer horizon. It also takes over a growing share of the explanation from semester 2.
 4. **Fairness.** For the system's flag, no group is missed more often; men are ranked less well in semester 1 because failing men more often stay, not because the model treats them differently. For the eventual outcome, women who drop out are missed more often. Entry attributes proxy the audit attributes but raise group risk only on the longer horizon.
 5. **Explanations.** They are complete for every prediction, faithful under deletion of the named events, stable within a semester, and should be shown as an average over seeds.
-6. **Decision support.** The top-10% flag falls almost only on students in need but reaches 41% of failing students who stay. A second score and watch list reach 91%, on a list twice as long with 8% of students who pass, among them more men than women.
+6. **Decision support.** The top-10% flag falls almost only on students in need but reaches 41% of failing students who stay (33% at the first assessment). A second score and watch list reach 81% at the first assessment and 91% by the end of the semester, on a list twice as long with about one student in ten who passes, among them more men than women. After the examination the second score only restates a result that the visible marks already determine.
 7. **Recourse.** According to the model, only a pass-level performance clears a flag, which is a gain of 4 to 5 marks for the average flagged student.
+
+---
+
+# Chapter 5. Discussion and conclusion
+
+## 5.1 Answers to the research questions
+
+### 5.1.1 Can a fully explainable additive model match the alternatives?
+
+Yes, on this data. After the first-semester examination STRIDE identifies students who leave that semester with an AUROC of 0.963 in cross-validation and 0.965 on held-out students, and predicts the final outcome with an AUROC of 0.930. It is level with logistic regression throughout and ahead of the explainable boosting machine. Against gradient-boosted trees the picture is mixed: in cross-validation CatBoost is slightly ahead in ranking and clearly ahead in precision on the label "leaves this semester", the difference is not confirmed on held-out students, and STRIDE is ahead on the two longer horizons. No model is clearly best.
+
+The price of an exact explanation was therefore small, and it was not paid by restricting the model to linear effects: STRIDE has non-linear shape functions and separate risks per cause, and it is the best-calibrated of the four models in most comparisons. This should not be over-read. One mark-based input alone reaches an AUROC of 0.94 for leaving and 0.90 for the final outcome. On a task that is largely decided by first-semester marks, a flexible model has little room to pull ahead of a simple one, and the result says less about additive models in general than about this task.
+
+### 5.1.2 Does sequence modelling add to progression features?
+
+No. In the final model the transformer cannot influence the prediction, and when it was allowed to, it improved ranking by at most 0.0005 in AUROC. The model does use the student's history, but through hand-built features: cumulative results, persistence of failure, recovery after setbacks, momentum and deviation from the student's own baseline. These features earn a modest place. In the one real semester with a history they improve precision right after the first assessment and no longer by the examination; they matter more for the longer horizon; and from the second semester they take over a growing share of the explanation.
+
+The first setting of the model is instructive. There the encoder appeared to contribute, but only because the additive part lacked the current-semester summaries, and the encoder was standing in for them. An unexplained component that seems useful may be compensating for a gap in the explained part. Closing the gap produced a model that was both more accurate and fully explained.
+
+The negative result has limits. The real data contain at most one earlier semester, the simulated trajectories may lack the order effects a sequence model could exploit, and one architecture was tried with a small search.
+
+### 5.1.3 Is the system fair, and does the answer depend on the horizon?
+
+It depends on the horizon, and this is the main fairness finding.
+
+For the flag the system raises, on leaving in the current semester, no group is missed more often and warnings are equally early. Men are ranked less well at the end of the first semester, and the decomposition shows why: at the same marks men and women receive the same risk, but a failing first semester is followed by leaving for 43% of women and 24% of men. The gap lies in the outcome. Its cost falls on advisers as more false alarms on men, not on students as withheld support.
+
+For the eventual outcome the under-detected group is women. Women who drop out are missed more often than men, by about eight points, because more of them had passing marks in the first semester. A model based on early performance sees less warning for them. On the two-semester label the entry attributes also raise the predicted risk of men and of non-single students, which the model does not do for the current-semester flag.
+
+Two lessons follow. A fairness audit must name the label it audits; the sentence "missed dropouts do not differ by gender" is true for one horizon here and false for another. And a gap in a ranking metric needs decomposing before it is attributed to the model: here the same number arose from a difference in what students do after failing.
+
+### 5.1.4 Does a risk flag reach the students who need support?
+
+Only partly, and the limit is capacity, not ranking. Almost every student under the top-10% flag either leaves or fails the semester. But students in need are a fifth of a cohort, and the model places leavers first, so at the first assessment the flag reaches a third of the failing students who stay. A second score trained on "leaves or fails", with a watch list for students more likely than not to be in need, raises this to 81% at the first assessment on a list about twice as long, on which roughly one student in ten turns out to pass.
+
+Two qualifications apply. After the examination the second score only restates a result that the visible marks already determine, so its value lies in the early checkpoints. And in the real semesters those early checkpoints are more informative than they would be in practice, because the assessment marks are generated from the final results.
+
+## 5.2 Implications for an institution
+
+- **Decide capacity before choosing a model.** With a tenth of students flagged, most failing students who stay are not reached however good the ranking. The choice between a short list of likely leavers and a longer list of students in need is a decision about advising capacity, and it matters more than the choice between the four models compared here.
+- **State the horizon of every score.** A score for leaving this semester and a score for eventual dropout rank students differently and have different fairness properties. The short-horizon score is a poor predictor of the final outcome, and the long-horizon score draws more on entry attributes. A system should show which one a flag rests on, and show the share of risk that comes from entry attributes next to any long-horizon score.
+- **Start support at the first flag.** According to the model, clearing a flag takes a pass-level performance, a gain of four to five marks for the average flagged student, and acting over the whole remainder of a semester requires less than acting on one assessment. Marks alone are unlikely to reverse a flag late in a semester.
+- **Route by cause.** In simulation, the fee-related share of the risk separated students who later left for unpaid fees from those who left for academic reasons almost perfectly, which supports sending the former to financial aid. This could not be tested on real data.
+- **Show averaged explanations.** Two training runs agree on about half of the five main reasons for an average student. The explanation shown to an adviser should be the average over runs.
+- **Keep disciplinary data out of decisions about support.** A biased disciplinary record was detectable in the inputs and had little effect on this model, but the safeguard should be a rule, not a property of one model.
+
+## 5.3 Limitations
+
+The limitations are set out in Section 3.14. Four of them bound the conclusions most.
+
+1. **Assessment marks within the real semesters are generated.** Early-checkpoint accuracy, detection delay, the early reach of the watch list, the anomaly flag and recourse feasibility are all affected. The thesis shows that the method works at assessment level; it cannot show how early a real warning would come.
+2. **The time of leaving is inferred.** The final-outcome analysis avoids the inference but has no held-out test and excludes students still enrolled.
+3. **Four of six semesters are simulated.** Everything concerning fees, discipline, routing and long histories is a demonstration.
+4. **One institution, one cohort, no intervention.** Nothing here shows that the system would transfer, or that acting on its warnings helps students.
+
+## 5.4 Future work
+
+- **Data with real assessment dates and several real semesters.** This is the precondition for measuring how early a warning can come, for testing sequence models fairly, and for evaluating recourse against what students actually achieve.
+- **Another institution or intake.** A test on students from a different year or institution would show whether the model and its thresholds transfer.
+- **Completing the second score.** The need score needs an explanation breakdown, a held-out test and its own routing rule.
+- **The under-detection of women on the long horizon.** Signals other than first-semester marks, such as engagement or changes in enrolment, may identify students who leave despite passing.
+- **A study with advisers.** Whether advisers understand the breakdown, trust it appropriately and act differently because of it is an empirical question this thesis does not address.
+- **An intervention study.** The value of a warning lies in what follows it; only a study of support offered after a flag can measure that.
+
+## 5.5 Conclusion
+
+This thesis set out to build an early-warning system for student dropout that an adviser can understand and an institution can audit. The resulting model predicts as well as the alternatives tested and explains every prediction exactly. Building it showed that a sequence model was unnecessary once the student's progression was described by explicit features, and that an unexplained component can hide a gap in the explained part.
+
+Auditing it showed that fairness is not one property of a model: the same system missed no group more often on a short horizon and missed women more often on a long one, and a ranking gap for men turned out to describe what students do after failing, not how the model scores them. Evaluating it against need rather than departure showed that the binding constraint on an early-warning system is how many students an institution can support, and that a second tier of warning reaches most of the failing students a single flag leaves out.
+
+The data limit how far these results travel. They establish a method, with its safeguards and its audit, that is ready to be tested where it matters: on real assessment records, at another institution, and with the advisers and students it is meant to serve.
 
 ---
 
@@ -782,6 +940,7 @@ Running the complete pipeline in one go on the saved models reproduced every num
 - Mothilal, R. K., Sharma, A., & Tan, C. (2020). Explaining machine learning classifiers through diverse counterfactual explanations. *FAT\**.
 - Nori, H., Jenkins, S., Koch, P., & Caruana, R. (2019). InterpretML: A unified framework for machine learning interpretability. *arXiv:1909.09223*.
 - Prokhorenkova, L., Gusev, G., Vorobev, A., Dorogush, A. V., & Gulin, A. (2018). CatBoost: Unbiased boosting with categorical features. *NeurIPS*.
+- Realinho, V., Vieira Martins, M., Machado, J., & Baptista, L. (2021). Predict Students' Dropout and Academic Success [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5MC89
 - Realinho, V., Machado, J., Baptista, L., & Martins, M. V. (2022). Predicting student dropout and academic success. *Data*, 7(11), 146.
 - Singer, J. D., & Willett, J. B. (1993). It's about time: Using discrete-time survival analysis to study duration and the timing of events. *Journal of Educational Statistics*, 18(2), 155-195.
 - Tutz, G., & Schmid, M. (2016). *Modeling Discrete Time-to-Event Data*. Springer.
@@ -803,13 +962,14 @@ Running the complete pipeline in one go on the saved models reproduced every num
 | Earlier record | +0.023 AUPRC after Seq1 in semester 2, none by the exam | `results/progression_value.csv` |
 | Men ranked less well, semester 1 | AUROC gap -0.042 [-0.076, -0.012]; -0.005 after adjusting for marks | `results/gender_gap_semester1.csv` |
 | Women missed more often, final outcome | 25.6% against 17.8%; gap -7.9 points [-12.4, -3.1] | `results/thesis/final_outcome_gender_real.csv` |
-| Top-10% flag against need | 99% in need; 41% of failing stayers reached | `results/thesis/flags_against_need_real.csv` |
-| With the watch list | 91% reached; 8% of listed students fine | `results/need_score_watch.csv` |
-| Passing men listed more often | 5.6% against 2.6% | `results/need_score_gaps.csv` |
+| Top-10% flag against need | 99% in need; failing stayers reached: 33% at Seq1, 41% in the semester | `results/thesis/flags_against_need_real.csv`, `results/need_score_watch.csv` |
+| With the watch list | 81% reached at Seq1 (91% in the semester); 18.9% listed; 11% of listed students pass | `results/need_score_watch.csv` |
 | Pass-level performance clears a flag | mean of about 10 to 11 out of 20 | `results/recourse_cases.csv` |
 
 ### Notes on wording
 
-- "Matches or exceeds gradient boosting": level with CatBoost on leaving this semester (its cross-validated lead in AUPRC was not confirmed on held-out students), ahead of it on the final outcome and on the two-semester horizon.
+- Gradient boosting: in cross-validation CatBoost is slightly ahead on leaving this semester (AUROC 0.969 against 0.963; AUPRC -0.116 [-0.182, -0.058]); on held-out students the difference disappears; STRIDE is ahead on the two-semester and final-outcome labels.
+- The watch-list figures are those at the first assessment. The 91% over the whole semester includes the examination checkpoint, where the result is computable from visible marks.
+- Left out to stay under 300 words (all in Chapter 4): the 3.6-times faithfulness figure, the 0.917 without fee indicators, and that passing men are listed more often than passing women.
 - The final-outcome result has no held-out test (the held-out students had already been used once) and leaves out the 794 students still enrolled at the end of the data.
 - No feasibility rate for recourse is given: within-semester marks in the real semesters are generated, so how often students make the needed gain is not evidence.

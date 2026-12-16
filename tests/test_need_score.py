@@ -48,6 +48,11 @@ def test_saved_tables():
     acc = pd.read_csv(RESULTS_DIR / "need_score_accuracy.csv")
     whole = acc[acc["scope"] == "all"]
     assert (whole["auroc_need_need_score"] >= whole["auroc_need_leaving_risk"] - 0.005).all()   # at least as good on its own target
-    assert (acc.loc[acc["layer"] == "real", "scope"].isin(["all", "semester 1", "semester 2"])).all()
+    positions = [f"after {name}" for name in S.POSITIONS.values()]
+    assert (acc.loc[acc["layer"] == "real", "scope"].isin(["all", "semester 1", "semester 2"] + positions)).all()
+    exam = acc[acc["scope"] == "after the exam"]                                 # there the label is computable from visible marks
+    assert (exam["auroc_failing_among_stayers_one_feature"] > 0.99).all()
     watch = pd.read_csv(RESULTS_DIR / "need_score_watch.csv")
-    assert watch["listed_share"].between(0.099, 1).all()                        # every list contains the 10% risk flag
+    assert watch["listed_share"].between(0.099, 1).all()
+    assert (watch["failing_stayers_reached_at_seq1"] <= watch["failing_stayers_reached_by_seq2"] + 1e-9).all()
+    assert (watch["failing_stayers_reached_by_seq2"] <= watch["failing_stayers_reached"] + 1e-9).all()                        # every list contains the 10% risk flag

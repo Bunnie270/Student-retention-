@@ -77,6 +77,11 @@ semester-1 exam (0.917 without fee flags), level with logistic regression, ahead
 CatBoost. On that label women who drop out are missed more often than men. The real-layer
 recourse "within observed gains" rates are withdrawn as evidence (generated marks).
 
+**After the second review of 2026-12-16** (entry "Second review"). At the exam checkpoint the need
+label is computable from visible marks; the watch list's early-warning figure is its reach at
+Seq1: 81% of failing stayers (risk flag alone 33%), not the 91% over the semester. Drafts of the
+abstract and chapters 1, 3, 4 and 5 are in the repository (`THESIS_DRAFT.md`).
+
 **Not done / open.** TabPFN (judged not necessary); retraining of the remaining training steps
 (sensitivity runs, ablations, discipline bias, second score); a test on another institution's
 data.
@@ -2731,3 +2736,61 @@ Semester 1, after the exam: 2,904 development students, 1,137 dropouts.
 - Thesis tables added: `results/thesis/final_outcome_real.csv` and `final_outcome_gender_real.csv`
   (`thesis.py`, `final_outcome_tables`).
 - The abstract is rewritten in `ABSTRACT.md`, with the source file of every figure.
+
+## Second review: need score by checkpoint, wording, thesis chapters (2026-12-16)
+
+An outside review of the thesis draft. Followed up as below; nothing was retrained and the
+holdout was not touched.
+
+**1. Need score and watch list at the exam checkpoint: the reviewer is right**
+- At day 120 all marks are visible and the final mark is a fixed combination of them, so
+  "stays and fails the semester" is computable. Checked: `cur_not_passing_share` alone ranks
+  failing against passing stayers at AUROC 0.995 (real) and 0.9999 (semi) after the exam; the
+  need score reaches 0.995 in both. The leakage test cannot see this (the inputs are visible).
+- `need_score.py`: `need_score_accuracy.csv` now has the scopes "after Seq1 / Seq2 / the exam" and
+  the one-feature ranker; `need_score_watch.csv` has reach and composition for lists raised at
+  Seq1 and by Seq2 (`*_at_seq1`, `*_by_seq2`).
+
+| failing against passing stayers (AUROC) | need score | leaving risk | one feature |
+|---|---|---|---|
+| real: Seq1 / Seq2 / exam | 0.982 / 0.987 / 0.995 | 0.948 / 0.958 / 0.975 | 0.967 / 0.977 / 0.995 |
+| semi: Seq1 / Seq2 / exam | 0.973 / 0.980 / 0.995 | 0.879 / 0.901 / 0.930 | 0.959 / 0.972 / 1.000 |
+
+| risk flag + watch list (need score >= 0.5) | listed | failing stayers reached | leavers reached | listed who pass |
+|---|---|---|---|---|
+| real: at Seq1 / by Seq2 / in the semester | 18.9% / - / 19.0% | 81% / 86% / 91% | 98% / 99% / 99% | 10.7% / 9.7% / 8.2% |
+| real, risk flag only: at Seq1 / by Seq2 / in the semester | 10.0% | 33% / 38% / 41% | 79% / 84% / 89% | 1.6% / 1.1% / 0.7% |
+| semi: at Seq1 / by Seq2 / in the semester | 15.5% / - / 15.7% | 74% / 82% / 90% | 95% / 96% / 98% | 24% / 24% / 21% |
+
+- Reading: the need score's value is before the exam (ahead of the single feature by 0.015 and of
+  the leaving risk by 0.034 at Seq1, real layer). The early-warning figure for the watch list is
+  81% at Seq1. Real-layer early checkpoints are themselves helped by the generated Seq marks.
+
+**2-5. Text corrections** (`RESULTS.md`, `METHODOLOGY.md`, `ABSTRACT.md`)
+- CatBoost: "slightly behind in cross-validation on leaving this semester, ahead on the longer
+  horizons, indistinguishable on held-out students" (was "level with").
+- Two-semester label: its simulated timing after semester 2 is now stated where its results are.
+- The two intervals of the semester-1 gender AUROC gap ([-0.076, -0.012] with 1,000 resamples in
+  T13, [-0.078, -0.015] with 500 in the decomposition) are explained in a note, not rerun.
+- Limitation 1 now lists every result it affects; a new limitation states that the exam
+  checkpoint is close to "after results". Limitations renumbered (12).
+- Abstract cut to 298 words; quotes the Seq1 reach (33% to 81%).
+
+**6. Additions**
+- Section 3.2.6 data protection and ethics. Licence checked on the UCI page on 2026-12-16:
+  CC BY 4.0, DOI 10.24432/C5MC89. The page does not itself say the data are anonymised; the text
+  says only that the records contain no names or identifiers.
+- Hardware and compute time in 3.13 (about 18 h for the pipeline, from the step durations in
+  `pipeline.py`; an estimate, not a measured single run).
+
+**7. Chapters**
+- Drafted: `INTRODUCTION.md` (chapter 1), `DISCUSSION.md` (chapter 5). `build_draft.py` assembles
+  `THESIS_DRAFT.md` from the chapter files.
+- NOT drafted: chapter 2 (literature review). The earlier review document and the collected
+  papers are not in this repository, and citations were not invented. Chapter 1 has one
+  placeholder for references on dropout.
+
+**Open**
+- The university's abstract word limit is not known.
+- `make all` was not rerun in full: only `need_score evaluate` changed results.
+- The app's fairness page still shows the watch list "in the semester" figures.

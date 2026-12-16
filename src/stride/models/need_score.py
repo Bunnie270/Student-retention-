@@ -40,6 +40,8 @@ from stride.models import train as T
 log = logging.getLogger(__name__)
 MODELS = ROOT / "artifacts" / "stride_need"
 LABEL = "y_need"
+POSITIONS = {"seq1": "Seq1", "seq2": "Seq2", "exam": "the exam"}
+FEATURE = "cur_not_passing_share"      # at the exam checkpoint this visible feature is the semester's pass/fail result
 
 
 def load_config(path=CONFIGS_DIR / "need_score.yaml") -> dict:
@@ -88,13 +90,18 @@ def joined(pred: pd.DataFrame, run: str, flags: pd.DataFrame, failed: pd.DataFra
 
 def accuracy(f: pd.DataFrame) -> pd.DataFrame:
     rows = []
-    for scope, g in [("all", f)] + [(f"semester {k}", f[f["sem_in_programme"] == k]) for k in sorted(f["sem_in_programme"].unique())]:
+    positions = [(f"after {name}", f[f["checkpoint"] == c]) for c, name in POSITIONS.items()]      # the label is computable from visible marks at the exam
+    for scope, g in [("all", f)] + [(f"semester {k}", f[f["sem_in_programme"] == k]) for k in sorted(f["sem_in_programme"].unique())] + positions:
         y, stay = g["y_need"].to_numpy(), g[g["outcome"] != N.LEAVES]
         failed_among_stayers = (stay["outcome"] == N.FAILED).to_numpy().astype(int)
         row = dict(scope=scope, rows=len(g), in_need=int(y.sum()), failing_stayers=int(failed_among_stayers.sum()))
         for name, column in (("need_score", "need"), ("leaving_risk", "p")):
             row[f"auroc_need_{name}"], row[f"auprc_need_{name}"] = M.auroc(y, g[column].to_numpy()), M.auprc(y, g[column].to_numpy())
             row[f"auroc_failing_among_stayers_{name}"] = M.auroc(failed_among_stayers, stay[column].to_numpy())
+        if FEATURE in g:                                                        # one visible input alone, rows where it exists
+            has, has_stay = g[FEATURE].notna().to_numpy(), stay[FEATURE].notna().to_numpy()
+            row["auroc_need_one_feature"] = M.auroc(y[has], g[FEATURE].to_numpy()[has])
+            row["auroc_failing_among_stayers_one_feature"] = M.auroc(failed_among_stayers[has_stay], stay[FEATURE].to_numpy()[has_stay])
         row["ece_need_score"], row["mean_need_score"], row["observed_need"] = M.ece(y, g["need"].to_numpy(), 10), g["need"].mean(), y.mean()
         rows.append(row)
     return pd.DataFrame(rows)
@@ -116,11 +123,20 @@ def watch_table(f: pd.DataFrame, cfg: dict, watch_risk: float) -> pd.DataFrame:
         for scope, part in [("all", g)] + [(f"semester {k}", g[g["sem_in_programme"] == k]) for k in sorted(g["sem_in_programme"].unique())]:
             per = part.groupby(["student_id", "sem_in_programme"]).agg(outcome=("outcome", "first"), ever=("listed", "max"),
                                                                        at_seq1=("listed", "first"))
+            early = part[part["checkpoint"] != "exam"]
+            per["by_seq2"] = early.groupby(["student_id", "sem_in_programme"])["listed"].max().reindex(per.index).fillna(0)
             on = part[part["listed"] == 1]
+            fine = lambda rows: (rows["outcome"] == N.PASSED).mean() if len(rows) else np.nan
             rows.append(dict(watch_list=name, scope=scope, in_need_share=(part["outcome"] != N.PASSED).mean(), listed_share=part["listed"].mean(),
                              failing_stayers_reached=per.loc[per["outcome"] == N.FAILED, "ever"].mean(),
                              failing_stayers_reached_at_seq1=per.loc[per["outcome"] == N.FAILED, "at_seq1"].mean(),
+                             failing_stayers_reached_by_seq2=per.loc[per["outcome"] == N.FAILED, "by_seq2"].mean(),
                              leavers_reached=per.loc[per["outcome"] == N.LEAVES, "ever"].mean(),
+                             leavers_reached_at_seq1=per.loc[per["outcome"] == N.LEAVES, "at_seq1"].mean(),
+                             leavers_reached_by_seq2=per.loc[per["outcome"] == N.LEAVES, "by_seq2"].mean(),
+                             listed_share_at_seq1=part.loc[part["checkpoint"] == "seq1", "listed"].mean(),
+                             listed_who_were_fine_at_seq1=fine(on[on["checkpoint"] == "seq1"]),
+                             listed_who_were_fine_by_seq2=fine(on[on["checkpoint"] != "exam"]),
                              listed_who_were_fine=(on["outcome"] == N.PASSED).mean() if len(on) else np.nan))
     return pd.DataFrame(rows)
 
@@ -156,9 +172,11 @@ def evaluate(cfg: dict) -> None:
     failed, groups = N.failed_terms(ds.enrolments), G.student_groups(ds, fair)
     flags = pd.read_csv(RESULTS_DIR / "flags_rows.csv", dtype={"student_id": str})
     watch_risk = D.load_config().get("watch_risk", 0.02)
+    from stride.models.baselines import modelling_table
+    feature = modelling_table(ds)[A.ID + [FEATURE]].assign(student_id=lambda t: t["student_id"].astype(str))
     out = {"accuracy": [], "watch": [], "gaps": []}
     for run in cfg["runs"]:
-        f = joined(pred, run, flags, failed)
+        f = joined(pred, run, flags, failed).merge(feature, on=A.ID, how="left", validate="one_to_one")
         for key, t in (("accuracy", accuracy(f)), ("watch", watch_table(f, cfg, watch_risk)), ("gaps", gap_rows(f, cfg, watch_risk, groups, fair))):
             t.insert(0, "run", run)
             t.insert(1, "layer", f["layer"].iloc[0])

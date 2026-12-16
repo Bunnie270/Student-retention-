@@ -55,6 +55,12 @@ The first rule uses semester-2 data only. A prediction made in semester 1 cannot
 
 Each semester runs from day 0 to day 135: fees are due on day 30, Seq1 falls on day 45, Seq2 on day 90, the examination on day 120 and results are published on day 135. The pass mark is 10 out of 20.
 
+### 3.2.6 Data protection and ethics
+
+The dataset is public and is distributed by the UCI Machine Learning Repository under a Creative Commons Attribution 4.0 International licence (Realinho et al., 2021; DOI 10.24432/C5MC89). No new data were collected for this thesis. The records contain no names or identifiers, and no attempt was made to link them to other sources. The simulated semesters describe no real events.
+
+Gender is recorded in the source as a binary attribute, so the audit cannot speak to other gender identities. The protected attributes are used for auditing only (Section 3.1). The prototype shows simulated data only, and its routing rule is designed so that disciplinary information can never be a reason to withhold support.
+
 ## 3.3 Prediction points and labels
 
 ### 3.3.1 Checkpoints and risk sets
@@ -305,21 +311,27 @@ How often students actually achieve a given gain within a semester is not report
 
 The decision-support prototype is a web application with five pages: a cohort view ranked by risk with the three signals and the route; a student view with the risk over time, the breakdown of the prediction, its five main reasons and the events of the current semester; the fairness audit; the comparison of models; and a page that scores uploaded student files with the trained models. The cohort and student views show simulated semesters only and say so on every page. The upload path was tested with files built from held-out students, anonymised, cut off at a checkpoint and stripped of outcomes and audit attributes.
 
-Every number in the thesis is written to a file by a script that reads its settings from a configuration file. A single command runs the 27 steps that regenerate all results except the final test. Retraining the six main models from scratch reproduced the real-layer models bit for bit and the simulated-layer predictions to six decimal places. The software is written in Python 3.11 with PyTorch, scikit-learn, InterpretML, CatBoost, scikit-survival, DiCE and Streamlit, and is covered by 333 automated tests.
+Every number in the thesis is written to a file by a script that reads its settings from a configuration file. A single command runs the 27 steps that regenerate all results except the final test. Retraining the six main models from scratch reproduced the real-layer models bit for bit and the simulated-layer predictions to six decimal places. The software is written in Python 3.11 with PyTorch, scikit-learn, InterpretML, CatBoost, scikit-survival, DiCE and Streamlit, and is covered by 333 automated tests. All computation was done on a laptop with a four-core processor and no graphics card. A full run of the pipeline takes about 18 hours on that machine, most of it for the ablation and sensitivity retraining, and the four side experiments about six hours more.
 
 ## 3.14 Limitations of the method
 
-1. **Generated within-semester marks.** In the real layer the continuous assessments are derived from each unit's final mark. A mark dated day 45 therefore already reflects the end-of-semester result. Accuracy at the early checkpoints of semesters 1 and 2 is overstated, and the three checkpoints of a semester appear almost equally informative. For the same reason, changes in marks within a real semester come from the generator, and no claim is made about how often real students achieve the gains that recourse requires.
+1. **Generated within-semester marks.** In the real layer the continuous assessments are derived from each unit's final mark. A mark dated day 45 therefore already reflects the end-of-semester result, and changes in marks within a real semester come from the generator. This affects every real-layer result that depends on what is known before the examination or on movement within a semester:
+   - accuracy at the Seq1 and Seq2 checkpoints, which is overstated, so that the three checkpoints of a semester appear almost equally informative;
+   - detection delay, since early flags are easier than they would be with real assessments;
+   - the reach of the need score and watch list before the examination;
+   - the anomaly flag, which compares generated assessments with the student's earlier record;
+   - recourse, for which no claim is made about how often real students achieve the required gains.
 2. **Inferred time of leaving.** The semester of leaving is inferred (Section 3.2.4). The semester-2 label is partly a function of semester-2 results. The final-outcome label avoids the rule but excludes students still enrolled and has no held-out test.
-3. **Simulated semesters.** Everything that depends on dated fees, sanctions, reasons for leaving or more than one earlier semester rests on simulation: routing, the life cycle of the anomaly flag, the recording-bias test and most of the progression analysis. Leaving for unpaid fees is nearly determined by the simulated balance.
-4. **Undated fee indicators.** The two real fee indicators may have been recorded after a student left. Results are given with and without them, and the result without them is the conservative one.
-5. **Mixed horizon.** In semesters 1 and 2 the two-semester label reaches into simulated semesters.
-6. **One institution and one cohort.** The data carry no intake year, so no test across intakes is possible. The held-out students are unseen students of the same cohort, not a new intake or institution.
-7. **Small groups.** International and special-needs students are too few to audit, and the held-out set contains 44 dropouts at the headline checkpoint.
-8. **Untuned comparison models.** The three reference models use default settings.
-9. **One sequence architecture.** The conclusion about the transformer holds for one architecture, one search budget and at most two real semesters of history; it is not a claim about sequence models in general.
-10. **Second score.** The need score has no held-out test and no explanation breakdown, and watch-list students are routed by the fee share of the leaving risk.
-11. **Recourse assumptions.** A change in marks is spread evenly over units, and a missed unit is assumed to receive the target mark.
+3. **The examination checkpoint is close to "after results".** At day 120 all marks of the semester are visible, and the final mark of each unit is a fixed combination of them. Whether a student who stays has failed the semester can then be computed from visible inputs. Results at the examination checkpoint for the need label, and for the leaving label in semester 2, describe the situation once results are in effect known, not an early warning. The leakage test cannot detect this, because each input is legitimately visible. Results for the need score are therefore also reported by checkpoint.
+4. **Simulated semesters.** Everything that depends on dated fees, sanctions, reasons for leaving or more than one earlier semester rests on simulation: routing, the life cycle of the anomaly flag, the recording-bias test and most of the progression analysis. Leaving for unpaid fees is nearly determined by the simulated balance.
+5. **Undated fee indicators.** The two real fee indicators may have been recorded after a student left. Results are given with and without them, and the result without them is the conservative one.
+6. **Mixed horizon.** In semesters 1 and 2 the two-semester label includes exits in semesters 3 and 4. Those dropouts are real, but their semester is simulated. This affects the real-layer accuracy, fairness, detection-delay and explanation results on that label.
+7. **One institution and one cohort.** The data carry no intake year, so no test across intakes is possible. The held-out students are unseen students of the same cohort, not a new intake or institution.
+8. **Small groups.** International and special-needs students are too few to audit, and the held-out set contains 44 dropouts at the headline checkpoint.
+9. **Untuned comparison models.** The three reference models use default settings.
+10. **One sequence architecture.** The conclusion about the transformer holds for one architecture, one search budget and at most two real semesters of history; it is not a claim about sequence models in general.
+11. **Second score.** The need score has no held-out test and no explanation breakdown, and watch-list students are routed by the fee share of the leaving risk.
+12. **Recourse assumptions.** A change in marks is spread evenly over units, and a missed unit is assumed to receive the target mark.
 
 ---
 
@@ -331,6 +343,7 @@ Every number in the thesis is written to a file by a script that reads its setti
 - Mothilal, R. K., Sharma, A., & Tan, C. (2020). Explaining machine learning classifiers through diverse counterfactual explanations. *FAT\**.
 - Nori, H., Jenkins, S., Koch, P., & Caruana, R. (2019). InterpretML: A unified framework for machine learning interpretability. *arXiv:1909.09223*.
 - Prokhorenkova, L., Gusev, G., Vorobev, A., Dorogush, A. V., & Gulin, A. (2018). CatBoost: Unbiased boosting with categorical features. *NeurIPS*.
+- Realinho, V., Vieira Martins, M., Machado, J., & Baptista, L. (2021). Predict Students' Dropout and Academic Success [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5MC89
 - Realinho, V., Machado, J., Baptista, L., & Martins, M. V. (2022). Predicting student dropout and academic success. *Data*, 7(11), 146.
 - Singer, J. D., & Willett, J. B. (1993). It's about time: Using discrete-time survival analysis to study duration and the timing of events. *Journal of Educational Statistics*, 18(2), 155-195.
 - Tutz, G., & Schmid, M. (2016). *Modeling Discrete Time-to-Event Data*. Springer.
