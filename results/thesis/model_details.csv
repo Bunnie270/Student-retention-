@@ -8,7 +8,7 @@ Main settings,"width 32, 2 encoder layers, shape-function width 32, learning rat
 How the settings were chosen,"Optuna search (20 trials, one validation fold), then two documented changes (residual penalty, current-term features)",fixed in advance,fixed in advance,fixed in advance
 Size,6005 parameters in the additive head + 21505 in the event encoder,171 coefficients (after one-hot encoding),56 shape functions (46 features + 10 pairs),500 trees of depth 6
 Training,"5 seeds x 5 folds, averaged",1 seed x 5 folds,1 seed x 5 folds,1 seed x 5 folds
-"Time for one fit (16,563 rows, CPU)",32 s,1 s,116 s,55 s
+"Time for one fit (16,563 rows, CPU)",32 s,1 s,99 s,52 s
 Explanation of a prediction,exact: the logit is the sum of named parts and per-feature / per-event contributions (T18),exact: coefficient x value per feature,exact: one shape-function value per feature or pair,none built in; needs a post-hoc method such as SHAP
 Explanation complete,"yes, 100% of predictions (largest unexplained share 6%)",yes,yes,not applicable
 Non-linear effects of a feature,yes,no,yes,yes

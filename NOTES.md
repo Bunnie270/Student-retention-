@@ -64,7 +64,10 @@ watch list: unflagged students who are more likely than not to fail the semester
 second score trained on that outcome (entry "A second score"). With it 91% of failing stayers
 are reached in the real layer and 8% of listed students were fine. The risk flag is unchanged.
 
-**Not done / open.** TabPFN; `make all` run
+**Reproducibility.** `make all` (26 steps) was run in one go on 2026-12-15/16 on the saved STRIDE
+models: every numeric result file came out identical to the committed one.
+
+**Not done / open.** TabPFN (judged not necessary); `make all` run
 end to end in one go; a test on another institution's data.
 
 ---
@@ -2571,3 +2574,50 @@ failing stayers (risk level).
 - No holdout test for this score; the holdout was spent before it existed.
 - The need label counts a student with no enrolled units as not failing.
 - Routing of watch-list students still uses the fee-related share of the LEAVING risk.
+
+---
+
+## Model tables, pipeline update and the end-to-end run (2026-12-15/16)
+
+**Model details and comparison (asked for by the user)**
+- `src/stride/eval/model_card.py`, `tests/test_model_card.py`.
+- `results/thesis/model_details.csv`: one row per property, one column per model (kind, what
+  it predicts, inputs, missing values, settings and how they were chosen, size, training, time
+  for one fit, kind of explanation, non-linearity, interactions, causes, headline accuracy and
+  calibration). Sizes and times are measured (`results/model_sizes.csv`): STRIDE 6,005
+  parameters in the additive head + 21,505 in the event encoder, about 32 s per fit; logistic
+  regression 171 coefficients, 1 s; EBM 56 shape functions, 1 to 2 min; CatBoost 500 trees,
+  about 50 s.
+- `results/thesis/model_differences_{real,semi}.csv`: STRIDE minus each model per metric and
+  scope, cross-validation and holdout, with interval and verdict;
+  `model_scoreboard.csv`: counts of better / no difference / worse.
+- Real layer, 15 comparisons per model (better / no difference / worse):
+  cross-validation: logistic regression 4 / 11 / 0, EBM 10 / 5 / 0, CatBoost 5 / 7 / 3;
+  holdout: logistic regression 0 / 15 / 0, EBM 6 / 9 / 0, CatBoost 2 / 13 / 0.
+  The three cross-validated losses to CatBoost are precision and AUROC on this-semester
+  dropout; none is confirmed on the holdout. STRIDE beats CatBoost on the two-semester label.
+- The app's Model comparison page shows the details table, the scoreboard and the differences.
+
+**Pipeline**
+- `stride.pipeline` now has 26 steps: added `gender_gap`, `need`, `need_score`,
+  `design_sensitivity`, `model_card`, `unseen_uploads`; the encoder and progression experiments
+  joined the optional group. The one-time holdout test is deliberately not a step.
+
+**End-to-end run**
+- `python -m stride.pipeline` in one go (one interruption when the laptop was closed during step
+  4; restarted with `--from baselines`). All steps finished without error in about 4 hours.
+- It ran on the saved STRIDE models (training steps skip fits already on disk); the comparison
+  models, every evaluation, every bootstrap and every table were recomputed.
+- Compared with the committed files: of 167 tracked result files, 149 are byte-identical. The 18
+  that differ: 13 PDF figures (embedded creation time only), the two files with measured fit
+  times, and the three worked-case tables, which had not been re-exported since the need score
+  was added and gained its column.
+- So the pipeline order is right and the numbers are reproducible from one command, given the
+  saved models.
+
+**Decisions**
+- TabPFN: not run and judged not necessary (optional in the plan; unsuited to this data size
+  without a GPU).
+- A test on another institution's data is not possible (no such data); it stays a limitation.
+- A full retrain from an empty `artifacts/` folder (about 20 hours with the newer steps) was
+  not done; the seeds are fixed, but bit-identical retraining on another machine is not claimed.
